@@ -2384,7 +2384,7 @@ function _squareEncode(s) {
 function _squareDecode(s) {
 	checkSquare(s)
 	let a = s.split(/[\[\]]/)//split on [ or ]
-	if (a.length % 2 == 0) toss('data', {s, e, a})//make sure any braces are closed
+	if (a.length % 2 == 0) toss('data', {s, a})//make sure any braces are closed
 
 	let b = ''//we're going to turn the whole thing into base 16
 	for (let i = 0; i < a.length; i++) {//encoded text is boring so it's ok to loop the old fashioned way

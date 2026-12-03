@@ -68,7 +68,7 @@ grid(async () => {//otp: sanity check
 	ok((await _otpLive(userTag, 'Email.')).length == 0)//the challenge closed: it became the proof, so nothing is in flight
 	let proof = (await credentialRows({user_tag: userTag, event_text: 'Proven.'}))[0]
 	ok(proof.row_tag == row.row_tag && proof.json.tag == m.tag)//the proof is the challenge's own row, naming the challenge that proved it
-	ok((await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})) == 1)//one row, hidden or not: no mention, and no spent challenge behind it
+	ok((await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})) == 1)//one row: no mention, and no spent challenge behind it
 })
 grid(async () => {//otp: two addresses in flight at once, alice's email and phone
 	let userTag = Tag()
@@ -115,7 +115,7 @@ grid(async () => {//otp: 3 wrong guesses then correct works; 4 wrong exhausts co
 	ok((await credentialOtpEnter({tag: m4.tag, guess: '101', userTag})).outcome == 'Wrong.')
 	ok((await credentialOtpEnter({tag: m4.tag, guess: '102', userTag})).outcome == 'Wrong.')
 	ok((await credentialOtpEnter({tag: m4.tag, guess: '103', userTag})).outcome == 'Wrong.')//three wrong guesses
-	ok((await credentialOtpEnter({tag: m4.tag, guess: '104', userTag})).outcome == 'Expired.')//fourth wrong is expired, and hides the challenge
+	ok((await credentialOtpEnter({tag: m4.tag, guess: '104', userTag})).outcome == 'Expired.')//fourth wrong is expired, and deletes the challenge
 	ok((await credentialOtpEnter({tag: m4.tag, guess: m4.answer, userTag})).outcome == 'Expired.')//fifth correct rejected: the challenge is gone
 	ok((await _otpLive(userTag, 'Email.')).length == 0)
 
@@ -149,7 +149,7 @@ grid(async () => {//otp: a correct guess closes the challenge, so the same right
 	await credentialOtpSend({v, provider: 'Amazon.', userTag})
 	let m = await _otpCode(v.f0)
 	ok((await credentialOtpEnter({tag: m.tag, guess: m.answer, userTag})).success)//correct
-	ok((await credentialOtpEnter({tag: m.tag, guess: m.answer, userTag})).outcome == 'Expired.')//the same right answer again: the challenge is hidden, so there's nothing to answer
+	ok((await credentialOtpEnter({tag: m.tag, guess: m.answer, userTag})).outcome == 'Expired.')//the same right answer again: the challenge is gone, so there's nothing to answer
 })
 grid(async () => {//otp: hard limit of 24 codes per address per day
 	let v = validateEmailOrPhone(Tag() + '@example.com')//attacker targets a single address
@@ -220,10 +220,10 @@ grid(async () => {//password: set, change, verify single active, remove
 	ok(result.hash == hash2 && result.cycles == 200)//verify changed
 	let rows = await credentialRows({user_tag: userTag, type_text: 'Password.'})
 	ok(rows.length == 1 && rows[0].row_tag == first.row_tag)//the same row, edited in place, rather than a second one
-	ok(await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag}) == 1)//and no hidden one behind it
+	ok(await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag}) == 1)//and no other row behind it
 	await credentialPasswordRemove({userTag})
 	ok((await credentialPasswordGet({userTag})) == false)//now gone
-	ok(await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag}) == 0)//deleted, not hidden
+	ok(await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag}) == 0)//no row remains
 	await credentialPasswordRemove({userTag})//a stale tab removes again: nothing to delete, and harmless
 	ok((await credentialPasswordGet({userTag})) == false)
 
@@ -262,10 +262,10 @@ grid(async () => {//totp: set, re-enroll, verify single active, remove
 	ok((await credentialTotpGet({userTag})).secret == 'SECRETBBBBBBBBB2')//verify new secret
 	let rows = await credentialRows({user_tag: userTag, type_text: 'Totp.'})
 	ok(rows.length == 1 && rows[0].row_tag == first.row_tag)//the same row, edited in place, rather than a second one
-	ok((await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})) == 1)//and no hidden one behind it
+	ok((await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})) == 1)//and no other row behind it
 	await credentialTotpRemove({userTag})
 	ok((await credentialTotpGet({userTag})).secret == '')//now gone
-	ok((await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})) == 0)//deleted, not hidden
+	ok((await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})) == 0)//no row remains
 
 	let ledger = await _ledger(userTag, 'Totp.')//two enrollments and the remove, and no secret in any of them
 	ok(ledger.length == 3 && ledger.filter(r => r.event_text == 'Proven.').length == 2 && ledger.filter(r => r.event_text == 'Removed.').length == 1)
@@ -316,7 +316,7 @@ grid(async () => {//totp enroll: the whole flow, secret to saved enrollment, wit
 	ok((await _totpChallengeRows(userTag)).length == 0)//no start is in flight
 	let enrolled = await credentialRows({user_tag: userTag, type_text: 'Totp.'})
 	ok(enrolled.length == 1 && enrolled[0].row_tag == rows[0].row_tag && enrolled[0].event_text == 'Proven.')//because the start became the enrollment: the same row, edited to Proven.
-	ok((await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})) == 1)//one row, hidden or not
+	ok((await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})) == 1)//one row
 
 	let ledger = await _ledger(userTag, 'Totp.')//the start and the enrollment; the secret rides the credential row and never the ledger
 	ok(ledger.length == 2 && ledger.some(r => r.event_text == 'Challenged.') && ledger.some(r => r.event_text == 'Proven.') && ledger.every(r => !('secret' in r.json)))
@@ -331,7 +331,7 @@ grid(async () => {//totp enroll: cancel deletes the start, a wrong code is refus
 	await credentialTotpEnroll1({userTag})//starts over without cancelling,
 	let rows = await _totpChallengeRows(userTag)
 	ok(rows.length == 1 && rows[0].json.secret != abandoned)//and the restart deleted the abandoned start--one enrollment in flight per user
-	ok((await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})) == 1)//deleted, not hidden
+	ok((await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})) == 1)//the other row is gone
 	let stale = await totpGenerate({secret: Data({base32: abandoned}), now: Now()})
 	ok((await credentialTotpEnroll2({userTag, code: stale})).outcome == 'BadCode.')//a code from the first qr code checks against the secret that replaced it
 
@@ -430,7 +430,7 @@ grid(async () => {//wallet: a user proves two addresses, and the third is refuse
 	let mine = await credentialWalletGet({userTag})
 	ok(mine.length == 1 && mine[0] == wallet2)//removal takes only the address named, leaving the other proof alone
 	ok((await credentialWalletSet({userTag, address: wallet3})).ok)//and the freed slot accepts the new wallet
-	ok((await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})) == 2)//two rows, hidden or not: the retired wallet's is gone
+	ok((await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})) == 2)//two rows: the retired wallet's is gone
 
 	let ledger = await _ledger(userTag, 'Ethereum.')//three proofs, one refusal, one remove, every row carrying its address in json and no hash
 	ok(ledger.length == 5 && ledger.filter(r => r.event_text == 'Proven.').length == 3 && ledger.filter(r => r.event_text == 'Removed.').length == 1)
@@ -681,7 +681,7 @@ grid(async () => {//oauth: link multiple providers, re-link single active per pr
 	await credentialOauthRemove({userTag, provider: 'Discord.'})
 	let afterRemove = await credentialOauthGet({userTag})
 	ok(afterRemove.length == 1 && afterRemove.find(o => o.provider == 'Discord.') === undefined)
-	ok((await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})) == 1)//google's row alone, hidden or not: the discord rows are gone
+	ok((await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})) == 1)//google's row alone: the discord rows are gone
 
 	//whitelist filter: Twitch. isn't in oauthProviders(), so even if a row exists it's not returned by get
 	await _oauthLink({userTag, provider: 'Twitch.', identifier: 't999', handle: 'alice_t'})
@@ -697,7 +697,7 @@ grid(async () => {//oauth flow: one challenge per provider, the proof is the cha
 	let {clear} = await getDatabase()
 	await clear('credential_table')
 	let userTag = Tag()
-	let count = async () => await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})//every row of hers, hidden or not
+	let count = async () => await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})//every row of hers
 	let challenges = async () => await credentialRows({user_tag: userTag, type_text: 'Oauth.', event_text: 'Challenged.'})
 
 	await credentialOauthChallenge({userTag, provider: 'Discord.'})//she sets off
@@ -786,7 +786,7 @@ grid(async () => {//browser: sign out removes all sessions for one user
 	await credentialBrowserRemove({userTag})//sign out everywhere
 	ok((await credentialBrowserGet({browserHash: browser1})) == false)//both sessions gone
 	ok((await credentialBrowserGet({browserHash: browser2})) == false)
-	ok(await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag}) == 0)//deleted, not hidden
+	ok(await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag}) == 0)//no row remains
 	await credentialBrowserRemove({userTag})//a second sign-out, from a stale tab that still showed her signed in
 	ok((await credentialBrowserGet({browserHash: browser1})) == false)//finds nothing to end and harms nothing
 
@@ -897,9 +897,9 @@ grid(async () => {//wallet: writes store the triad, and the lookups normalize an
 grid(async () => {//the oauth claim's expression index: the filter's spelling matches the index, proven by the planner choosing it
 	let {pglite} = await getDatabase()
 	await pglite.query('SET enable_seqscan = off')//a handful of rows would always seq scan, so forcing index consideration is what proves the spelling agreement; the live read-only EXPLAIN after deploy proves the real planner's own choice
-	let plan = (await pglite.query(`EXPLAIN SELECT * FROM credential_table WHERE hide = 0 AND type_text = 'Oauth.' AND json->>'identifier' = 'd123'`)).rows.map(r => Object.values(r)[0]).join('\n')
+	let plan = (await pglite.query(`EXPLAIN SELECT * FROM credential_table WHERE type_text = 'Oauth.' AND json->>'identifier' = 'd123'`)).rows.map(r => Object.values(r)[0]).join('\n')
 	await pglite.query('SET enable_seqscan = on')
-	ok(plan.includes('credential15') || plan.includes('credential20'))//credential15 and its successor credential20 both index the expression, and either serves the exact spelling level2's filter generates
+	ok(plan.includes('credential20'))//the index built from the SQL() block's DDL serves the exact expression level2's filter generates
 });
 grid(async () => {//the unique indexes: what the code keeps one of, the table refuses a second of, closing the race a read-then-check leaves open
 	let {clear} = await getDatabase()
@@ -955,7 +955,7 @@ grid(async () => {//name: remove frees name for another user
 	ok((await credentialNameSet({userTag: user2, raw1: 'taken', raw2: 'Taken'})) == false)//user2 blocked
 	await credentialNameRemove({userTag: user1})//user1 removes
 	ok((await credentialNameGet({userTag: user1})) == false)//user1 has no name
-	ok(await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: user1}) == 0)//deleted, not hidden
+	ok(await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: user1}) == 0)//no row remains
 	await credentialNameRemove({userTag: user1})//a stale tab removes again: nothing to delete, and harmless
 	ok((await _ledger(user1, 'Name.', 'Removed.')).length == 2)//both removes on the record, since each records what was asked
 	let v = await credentialNameSet({userTag: user2, raw1: 'taken', raw2: 'Taken'})//user2 can take it
@@ -975,7 +975,7 @@ grid(async () => {//name: change frees old name for others (the Bob story)
 	ok((await credentialNameGet({userTag: user1})).name.f0 == 'super-bob')//user1 now has super-bob
 	let rows = await credentialRows({user_tag: user1, type_text: 'Name.'})
 	ok(rows.length == 1 && rows[0].row_tag == first.row_tag)//the same row, edited in place, rather than a second one
-	ok(await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: user1}) == 1)//and no hidden one behind it
+	ok(await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: user1}) == 1)//and no other row behind it
 	let ledger = await _ledger(user1, 'Name.')//the first name and the change; the name a change replaced is the earlier row
 	ok(ledger.length == 2 && ledger.some(r => r.json.name.f0 == 'bob') && ledger.find(r => r.json.name.f0 == 'super-bob').json.name.f2 == 'Super Bob' && ledger.every(r => r.hash_text == ''))
 	ok((await _ledger(user2, 'Name.')).length == 0)//user2's refused try wrote nothing: names are public, so a taken name is no signal
@@ -1039,7 +1039,7 @@ grid(async () => {//close account: user signs up, closes account, can't sign bac
 	ok((await credentialNameGet({userTag})) == false)//name gone
 	ok((await credentialPasswordGet({userTag})) == false)//password gone
 	ok((await credentialBrowserGet({browserHash})) == false)//signed out
-	ok((await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})) == 0)//nothing remains, hidden or not, the enrollment in flight included: a closed account holds nothing, and the ledger is its record
+	ok((await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})) == 0)//nothing remains, the enrollment in flight included: a closed account holds nothing, and the ledger is its record
 	let closed = await _ledger(userTag, 'Account.')//one row for the closure; what the account held is the rows above it
 	ok(closed.length == 1 && closed[0].event_text == 'Closed.')
 	ok((await queryGet('ledger_table', {user_tag_text: userTag, event_text: 'Removed.'})).length == 0)//and no Removed. row per credential
@@ -1054,7 +1054,7 @@ grid(async () => {//email and phone: an address is a proof she holds or a challe
 	let {clear} = await getDatabase()
 	await clear('credential_table')
 	let userTag = Tag()
-	let count = async () => await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})//every row of hers, hidden or not
+	let count = async () => await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})//every row of hers
 	ok((await credentialOtpGet({userTag, type: 'Email.'})).addresses.length == 0)//no addresses yet
 
 	let v = validateEmailOrPhone('alice@example.com')
@@ -1107,7 +1107,7 @@ grid(async () => {//email and phone: any number of peer addresses; remove delete
 	await credentialOtpRemove({userTag, type: 'Email.', f0: a.f0})
 	ok((await credentialOtpGet({userTag, type: 'Email.'})).addresses.length == 0)//a removed address doesn't linger looking pending
 	ok((await credentialOtpGet({userTag, type: 'Phone.'})).addresses[0].event == 'Proven.')
-	ok((await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})) == 1)//the phone's row alone, hidden or not
+	ok((await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})) == 1)//the phone's row alone
 	await credentialOtpMentioned({userTag, type: b.type, v: b})
 	await credentialOtpChallenged({userTag, type: b.type, v: b, provider: 'Amazon.'})
 	ok(await credentialOtpProven({userTag, type: b.type, v: b}))

@@ -29,7 +29,7 @@ async function onValidate() {//confirm the 6-digit code, finish enrollment
 	//success and Expired. answer with a snapshot that has no enrollment, which unmounts this component
 }
 
-async function onCancel() {//the user backs out; the server hides the start, and the response's snapshot unmounts this component
+async function onCancel() {//the user backs out; the server deletes the start, and the response's snapshot unmounts this component
 	await credentialStore.totpClear()
 }
 

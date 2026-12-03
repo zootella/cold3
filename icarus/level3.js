@@ -390,7 +390,7 @@ export async function credentialPasswordGet({userTag}) {
 }
 export async function credentialPasswordSet({userTag, hash, cycles}) {
 	checkTag(userTag); checkHash(hash); checkInt(cycles, 1)//the note holds cycles as a real number, so the boundary checks it is one
-	let rows = await queryUpdate('credential_table', {where: {hide: 0, user_tag: userTag, type_text: 'Password.', event_text: 'Proven.'}, set: {hash_text: hash, json: {cycles}}})//change the password she has by editing its row; hide: 0 keeps an old hidden row out of it while credential_table still has the column
+	let rows = await queryUpdate('credential_table', {where: {user_tag: userTag, type_text: 'Password.', event_text: 'Proven.'}, set: {hash_text: hash, json: {cycles}}})//change the password she has by editing its row
 	if (!rows.length) await credentialSet({userTag, type: 'Password.', event: 'Proven.', hash, json: {cycles}})//she had none, so this is her first, or her first since a remove
 	await ledgerAdd({action: 'Password.', event: 'Proven.', userTag, json: {cycles}})//the ledger row after the credential row; the cycles ride, the hash never does
 }
@@ -443,7 +443,7 @@ export async function credentialTotpGet({userTag}) {//the totp snapshot: {secret
 //make the user's one Totp. row a proof with this secret: the start she is finishing edited in place, an old enrollment replaced, or a row inserted when she has neither
 export async function credentialTotpSet({userTag, secret}) {
 	checkTag(userTag)
-	let rows = await queryUpdate('credential_table', {where: {hide: 0, user_tag: userTag, type_text: 'Totp.'}, set: {event_text: 'Proven.', json: {secret}}})//hide: 0 keeps an old hidden row out of it while credential_table still has the column
+	let rows = await queryUpdate('credential_table', {where: {user_tag: userTag, type_text: 'Totp.'}, set: {event_text: 'Proven.', json: {secret}}})
 	if (!rows.length) await credentialSet({userTag, type: 'Totp.', event: 'Proven.', json: {secret}})
 	await ledgerAdd({action: 'Totp.', event: 'Proven.', userTag})//the enrollment, on the record; the secret never rides the ledger
 }
@@ -618,7 +618,7 @@ export async function credentialWalletSet({userTag, address, nonce = ''}) {
 	let forms = {f0: v.f0, f1: v.f1, f2: v.f2}//the address in its three forms, on every ledger row this writes
 	let outcome = await credentialWalletRefusal({userTag, address})
 	if (!outcome && nonce) {//the proof is the challenge this nonce names, edited into it: one statement spends the nonce and records the proof, so a replayed signature finds nothing to spend
-		let rows = await queryUpdate('credential_table', {where: {hide: 0, user_tag: userTag, type_text: 'Ethereum.', f0_text: v.f0, event_text: 'Challenged.', json: {nonce}}, set: {event_text: 'Proven.'}})//the nonce and the connector stay in json, so the proof keeps the challenge's story
+		let rows = await queryUpdate('credential_table', {where: {user_tag: userTag, type_text: 'Ethereum.', f0_text: v.f0, event_text: 'Challenged.', json: {nonce}}, set: {event_text: 'Proven.'}})//the nonce and the connector stay in json, so the proof keeps the challenge's story
 		if (!rows.length) outcome = 'Expired.'//already spent, by another tab or by a replay that got in first
 	}
 	if (outcome) {
@@ -853,7 +853,7 @@ export async function credentialOauthSet({userTag, provider, proof, identifier, 
 	//discord and github hand over null for a handle or name the user never set, and ?? undefined turns that into an absent key, the blank of a property
 	let address = email ? {f0: email.f0, f1: email.f1, f2: email.f2} : {f0: '', f1: '', f2: ''}
 	let held = {provider, identifier, handle: handle ?? undefined, name: name ?? undefined, proof}
-	let rows = await queryUpdate('credential_table', {where: {hide: 0, row_tag: challenge.row_tag}, set: {event_text: 'Proven.', f0_text: address.f0, f1_text: address.f1, f2_text: address.f2, json: held}})//the challenge becomes the proof, found by its own tag; hide: 0 keeps an old hidden row out of it while credential_table still has the column
+	let rows = await queryUpdate('credential_table', {where: {row_tag: challenge.row_tag}, set: {event_text: 'Proven.', f0_text: address.f0, f1_text: address.f1, f2_text: address.f2, json: held}})//the challenge becomes the proof, found by its own tag
 	if (!rows.length) return await refuse('Expired.')//gone between the read and the edit: another tab finished or cancelled first
 	await ledgerAdd({action: 'Oauth.', event: 'Proven.', provider, userTag, json})//the ledger row after the credential row, from the same values
 	return {ok: true}
@@ -918,10 +918,10 @@ export async function credentialOtpProven({userTag, type, v, tag = ''}) {//the u
 	if (!challenge) return false//no start of this flow; the user removed the address mid-challenge, and a late correct code shouldn't resurrect it
 	let held = (await credentialRows({user_tag: userTag, type_text: type, f0_text: v.f0, event_text: 'Proven.'}))[0]//the proof she already holds, when she is proving an address again
 	if (held) {//the proof stands, takes the new face and the tag that proved it again, and the challenge is done
-		await queryUpdate('credential_table', {where: {hide: 0, row_tag: held.row_tag}, set: {f1_text: v.f1, f2_text: v.f2, json: tag ? {tag} : {}}})
+		await queryUpdate('credential_table', {where: {row_tag: held.row_tag}, set: {f1_text: v.f1, f2_text: v.f2, json: tag ? {tag} : {}}})
 		await queryDelete('credential_table', {row_tag: challenge.row_tag})
 	} else {//the challenge becomes the proof: the same row edited, with the tag that proved it kept in its json
-		await queryUpdate('credential_table', {where: {hide: 0, row_tag: challenge.row_tag}, set: {event_text: 'Proven.', f1_text: v.f1, f2_text: v.f2, json: tag ? {tag} : {}}})
+		await queryUpdate('credential_table', {where: {row_tag: challenge.row_tag}, set: {event_text: 'Proven.', f1_text: v.f1, f2_text: v.f2, json: tag ? {tag} : {}}})
 	}
 	await ledgerAdd({action: type, event: 'Proven.', userTag, tag, json: {address: {f0: v.f0, f1: v.f1, f2: v.f2}}})//the challenge that proved it in the tag margin, so the proof and the send it answers gather together
 	return true
@@ -1011,7 +1011,7 @@ export async function credentialNameSet({userTag, raw1, raw2}) {
 	checkTag(userTag)
 	let v = await credentialNameCheck({raw1, raw2})
 	if (!v) return false
-	let rows = await queryUpdate('credential_table', {where: {hide: 0, user_tag: userTag, type_text: 'Name.', event_text: 'Proven.'}, set: {f0_text: v.f0, f1_text: v.f1, f2_text: v.f2}})//change the name she has by editing its row, all three forms at once; hide: 0 keeps an old hidden row out of it while credential_table still has the column
+	let rows = await queryUpdate('credential_table', {where: {user_tag: userTag, type_text: 'Name.', event_text: 'Proven.'}, set: {f0_text: v.f0, f1_text: v.f1, f2_text: v.f2}})//change the name she has by editing its row, all three forms at once
 	if (!rows.length) await credentialSet({userTag, type: 'Name.', event: 'Proven.', f0: v.f0, f1: v.f1, f2: v.f2})//she had none, so this is her first, or her first since a remove
 	await ledgerAdd({action: 'Name.', event: 'Proven.', userTag, json: {name: {f0: v.f0, f1: v.f1, f2: v.f2}}})//the three forms taken; the name this replaced, if any, is in the ledger row before this one
 	return v
@@ -1059,7 +1059,7 @@ SQL(`
 CREATE TABLE credential_table (
 	row_tag    CHAR(21)  NOT NULL PRIMARY KEY,
 	row_tick   BIGINT    NOT NULL,
-	hide       BIGINT    NOT NULL DEFAULT 0,  -- the one table that still has the column, and no row is hidden anymore: reads ask for 0 through credentialRows, inserts say 0 as the default does, and nothing sets it
+	hide       BIGINT    NOT NULL DEFAULT 0,  -- the one table that still has the column: nothing reads or sets it, and the default fills it on every insert
 
 	user_tag   CHAR(21)  NOT NULL,  -- the user proving or holding this credential
 	type_text  TEXT      NOT NULL,  -- credential type, like "Phone.", "Oauth.", "Ethereum.", "Totp.", "Password." or others
@@ -1109,16 +1109,14 @@ test(() => {
 	ok(!hasEvent('Mentioned.') && !hasEvent('Validated.') && !hasEvent('proven.') && !hasEvent('') && !hasEvent(4))//a mention is a ledger row, never a credential row
 })
 
-//every visible credential_table row matching cells, newest first: the read every credential function starts from
-//credential_table alone still has a hide column; readers leave hidden rows out here and nowhere else, and the grid tests read through it too
-export async function credentialRows(cells) { return await queryGet('credential_table', {hide: 0, ...cells}) }
+//every credential_table row matching cells, newest first: the read every credential function starts from, and the grid tests read through it too
+export async function credentialRows(cells) { return await queryGet('credential_table', cells) }
 
 export async function credentialSet({userTag, type, event, f0 = '', f1 = '', f2 = '', hash = '', json = {}}) {
 	checkTag(userTag); checkText(type); checkEvent(event)//these three are required, everything else is optional; event is a tag like 'Proven.'
 	checkTextOrBlank(f0); checkTextOrBlank(f1); checkTextOrBlank(f2)
 	checkHashOrBlank(hash)//the row's one meaningful hash, or blank; json is guarded below by level2's isPlain check on the cell
 	await queryAddRow({table: 'credential_table', row: {
-		hide: 0,//credential_table alone still has a hide column, with no default, so every row goes in visible
 		user_tag: userTag,
 		type_text: type,
 		event_text: event,

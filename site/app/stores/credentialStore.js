@@ -116,7 +116,7 @@ async function totpEnroll2({code}) {
 	return task
 }
 
-async function totpClear() {//the user backed out of an enrollment; the server hides the start, and the response's snapshot cleans the page up
+async function totpClear() {//the user backed out of an enrollment; the server deletes the start, and the response's snapshot cleans the page up
 	let task = await fetchWorker('/credential', 'TotpClear.')
 	apply(task)
 }

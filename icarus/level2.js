@@ -1773,7 +1773,7 @@ export async function queryUpdate(table, {where, set}) {//where filters the same
 	checkQueryTitle(table); if (!isPlain(where) || !isPlain(set)) toss('use', {table, where, set})//a call in the old positional shape fails here, by name, rather than deeper down
 	checkQueryCells(where); checkQueryRow(set)
 	if (!Object.keys(where).length || !Object.keys(set).length) toss('query', {table, where, set})//no filter would edit every row in the table, and nothing to set would edit nothing; either is a confused caller
-	for (let title of ['row_tag', 'row_tick', 'hide']) if (title in set) toss('query', {table, set})//a row's identity and its clock are never edited, and hide, while credential_table still has it, is never set
+	for (let title of ['row_tag', 'row_tick']) if (title in set) toss('query', {table, set})//a row's identity and its clock are never edited
 	const {database} = await getDatabase()
 	let query = applyQueryCells(database.from(table).update(set), where)
 	let {data, error} = await query.select()
@@ -1781,7 +1781,7 @@ export async function queryUpdate(table, {where, set}) {//where filters the same
 	return data
 }
 
-//delete the rows matching the given column values, hidden or not: a row's absence is the answer, so hide is no filter here
+//delete the rows matching the given column values: a row's absence is the answer
 export async function queryDelete(table, cells) {//cells filters the same way queryGet's does, json paths included, so a caller that hid by these cells deletes by the same ones
 	checkQueryTitle(table); checkQueryCells(cells)
 	if (!Object.keys(cells).length) toss('query', {table, cells})//no filter would empty the table, which no caller means

@@ -6,7 +6,7 @@ Reads credentialStore.oauths to show each provider's current linked state, with 
 
 Parent: CredentialPanel
 Happy path link: Edit → click a provider → POST to /api/oauth/signin/<provider> → the oauth flow runs in our worker and writes the credential row → the browser lands back on the panel, which picks up the new row on its next Get
-Happy path unlink: Edit → click Remove next to a linked provider → credentialStore.oauthRemove hides the row → attachState refreshes
+Happy path unlink: Edit → click Remove next to a linked provider → credentialStore.oauthRemove deletes the row → attachState refreshes
 */
 
 import {
