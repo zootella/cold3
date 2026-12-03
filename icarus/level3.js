@@ -837,7 +837,7 @@ export async function credentialOauthSet({userTag, provider, proof, identifier, 
 	if (mine.length) return await refuse('OauthAlreadyLinked.')//already linked; caller must prompt user to Remove first to switch accounts
 
 	//check 2: any OTHER user has THIS specific providerId linked — one provider identity, one cold3 account; queryGet filters hidden rows, so a removed claim is releasable to a new holder
-	//trust the provider: the identifier is unique per user on their side, and is in the normalized form they hand to us — we store it verbatim; credential15 indexes the identifier path this filter rides
+	//trust the provider: the identifier is unique per user on their side, and is in the normalized form they hand to us — we store it verbatim; credential20 indexes the identifier path this filter rides
 	let claimed = await credentialRows({type_text: 'Oauth.', json: {provider, identifier}, event_text: 'Proven.'})
 	if (claimed.some(r => r.user_tag != userTag)) return await refuse('OauthClaimedElsewhere.')
 
@@ -957,7 +957,7 @@ export async function credentialOtpRemove({userTag, type, f0}) {//delete every r
 //sign-in takes the browser over, one row per hash whoever's it was, and sign-out anywhere deletes every row of the user's, so it means everywhere
 export async function credentialBrowserGet({browserHash}) {//what user, if any, is signed in at this browser?
 	checkHash(browserHash)
-	let rows = await credentialRows({type_text: 'Browser.', hash_text: browserHash, event_text: 'Proven.'})//the hottest query in the application, riding credential13
+	let rows = await credentialRows({type_text: 'Browser.', hash_text: browserHash, event_text: 'Proven.'})//the hottest query in the application, riding credential19
 	let row = rows[0]
 	if (row) return {userTag: row.user_tag}
 	return false//no one signed in at this browser
@@ -1059,7 +1059,6 @@ SQL(`
 CREATE TABLE credential_table (
 	row_tag    CHAR(21)  NOT NULL PRIMARY KEY,
 	row_tick   BIGINT    NOT NULL,
-	hide       BIGINT    NOT NULL DEFAULT 0,  -- the one table that still has the column: nothing reads or sets it, and the default fills it on every insert
 
 	user_tag   CHAR(21)  NOT NULL,  -- the user proving or holding this credential
 	type_text  TEXT      NOT NULL,  -- credential type, like "Phone.", "Oauth.", "Ethereum.", "Totp.", "Password." or others
@@ -1075,20 +1074,11 @@ CREATE TABLE credential_table (
 	json       JSONB     NOT NULL   -- payload bag of everything else about this credential; {} the blank, an absent key the blank of a property
 );
 
-CREATE INDEX credential1 ON credential_table (hide, user_tag, row_tick DESC);  -- filter by user
-
-CREATE INDEX credential2 ON credential_table (hide, type_text, f0_text) WHERE f0_text != '';  -- look up non blank text by type
-CREATE INDEX credential3 ON credential_table (hide, type_text, f1_text) WHERE f1_text != '';
-CREATE INDEX credential4 ON credential_table (hide, type_text, f2_text) WHERE f2_text != '';
-
-CREATE INDEX credential13 ON credential_table (hide, type_text, hash_text) WHERE hash_text != '';  -- the Browser. signed-in lookup
-CREATE INDEX credential15 ON credential_table (hide, type_text, (json->>'identifier')) WHERE json->>'identifier' IS NOT NULL;  -- the oauth claim, spelled ->> with no casts, the spelling level2's filters generate
-
-CREATE INDEX credential16 ON credential_table (user_tag, row_tick DESC);  -- credential1 without hide: every row of a user, newest first
-CREATE INDEX credential17 ON credential_table (type_text, f0_text)   WHERE f0_text   != '';  -- credential2 without hide: a name or address by its normalized form
-CREATE INDEX credential18 ON credential_table (type_text, f2_text)   WHERE f2_text   != '';  -- credential4 without hide: a name by its display form; credential3, by f1_text, has no successor since nothing reads by it
-CREATE INDEX credential19 ON credential_table (type_text, hash_text) WHERE hash_text != '';  -- credential13 without hide: the Browser. signed-in lookup
-CREATE INDEX credential20 ON credential_table (type_text, (json->>'identifier')) WHERE json->>'identifier' IS NOT NULL;  -- credential15 without hide: the oauth claim
+CREATE INDEX credential16 ON credential_table (user_tag, row_tick DESC);  -- every row of a user, newest first
+CREATE INDEX credential17 ON credential_table (type_text, f0_text)   WHERE f0_text   != '';  -- a name or address by its normalized form
+CREATE INDEX credential18 ON credential_table (type_text, f2_text)   WHERE f2_text   != '';  -- a name by its display form; nothing reads by the formal form f1_text, so it has no index
+CREATE INDEX credential19 ON credential_table (type_text, hash_text) WHERE hash_text != '';  -- the Browser. signed-in lookup, the hottest query in the application
+CREATE INDEX credential20 ON credential_table (type_text, (json->>'identifier')) WHERE json->>'identifier' IS NOT NULL;  -- the oauth claim, spelled ->> with no casts, the spelling level2's filters generate
 
 -- what the code keeps one of, the table refuses a second of, closing the race a read-then-check leaves open
 CREATE UNIQUE INDEX credential21 ON credential_table (hash_text)           WHERE type_text = 'Browser.';  -- one session per browser
