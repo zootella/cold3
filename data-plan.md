@@ -46,29 +46,29 @@ This is database 101, and that is the point. The tables get smaller, the queries
 
 ## What this means for the three ways a row goes away
 
-The cleanup document sizes the three competing patterns for making a row disappear — delete it, write a later row marked removed, or set hide to nonzero — and notes that all three appear somewhere in the schema or the notes while only hide is actually practiced. This direction resolves that contest, in favor of the one we had ruled out.
+The cleanup document once sized the three competing patterns for making a row disappear — delete it, write a later row marked removed, or set hide to nonzero — and noted that all three appeared somewhere in the schema or the notes while only hide was practiced. This direction resolved that contest, in favor of the one we had ruled out, and the hideless sprint carried it out by December 3, 2026.
 
-**Deleting becomes the normal answer,** alongside editing in place. Both are simply what a table of current state does. This is a real change of house rule, since the design notes currently say the opposite in as many words, and since level2 deliberately exposes no delete verb at all — the query surface will need one it was built not to have.
+**Deleting is the normal answer,** alongside editing in place. Both are simply what a table of current state does. This was a real change of house rule, since the design notes said the opposite in as many words, and since level2 deliberately exposed no delete helper; it has queryDelete and queryUpdate now, the helpers it was built not to have.
 
-**Hide retires** as a removal mechanism. Whether the `hide` column leaves the margins entirely is a separate question, because on the append-only record tables it is already vestigial — trail_table's own schema comment says "not used" — and there may be a reason to keep a way of marking a row ignorable that isn't a removal. That decision belongs to the sprint that gets there.
+**Hide is gone.** The column left every table, the record tables where it was vestigial and credential_table where it was the mechanism, and nothing marks a row ignorable: a row that should be ignored is deleted.
 
 **The event-1 removed row never arrives.** It is documented in two schemas, written by one function nothing calls, and this direction is the reason it will now never be built.
 
-None of this happens at once. Each table changes in its own pass, on the expansion-and-contraction playbook, with the migration file and the SQL() block edit landing together and grid tests beside the code.
+It happened table by table, each in its own pass on the expansion-and-contraction playbook, with the migration file and the SQL() block edit landing together and grid tests beside the code.
 
 ## Where each table stands
 
-**credential_table is the whole of the work.** It is the one table built fully in the ledger style — event rows for mentioned, challenged, and proven, hide for removal, and a collapse rule in JavaScript on every read. Converting it is the significant migration this direction implies, and it is worth doing carefully and late rather than first.
+**credential_table was the whole of the work.** It was the one table built fully in the ledger style — event rows for mentioned, challenged, and proven, hide for removal, and a collapse rule in JavaScript on every read — and converting it was the significant migration this direction implied: seven credential types, one code chapter each, then the column's own drop, done December 3, 2026.
 
 **settings_table is already there.** `settingWrite` performs an ordinary update on the cell, with no new row and no hide. It is the one table that never adopted the ledger style, and it turns out to have been ahead.
 
-**The record tables are unaffected in kind.** hit_table, delay_table, and ledger_table itself are append-only measurements and observations rather than state; nothing about them changes, because they were never trying to be a current-state view of anything.
+**The record tables are unaffected in kind.** delay_table and ledger_table itself are append-only measurements and observations rather than state; nothing about them changes, because they were never trying to be a current-state view of anything.
 
-**trail_table is a record too, but with a wrinkle worth naming.** Its rows are read by application logic — counting how many codes went to an address inside a horizon is the whole point of it — so it is not merely archival, and it stays. What changes is that its `expiration` column stops being decorative. It already means the tick at which a row could be removed from the database, its own comment already concedes that no system clears expired rows, and in production nothing passes a value, so every row we write says keep forever. In a world where deleting rows is ordinary, expired trail rows are the obvious first thing to delete.
+**trail_table is a record too, but with a wrinkle worth naming.** Its rows are read by application logic — counting how many codes went to an address inside a horizon is the whole point of it — so it is not merely archival, and it stays. What is still to change is that its `expiration` column stops being decorative. It already means the tick at which a row could be removed from the database, its own comment already concedes that no system clears expired rows, and in production nothing passes a value, so every row we write says keep forever. In a world where deleting rows is ordinary, expired trail rows are the obvious first thing to delete, and nothing deletes them yet; the sweep is an open item in data-cleanup.md.
 
 ## What this direction still has to answer
 
-Each of these now has an answer: the ledgerathon's stand in the code, in the charter essay above ledger_table in level3, and the vocabulary's in hideless.md, the sprint planned September 7, 2026 that carries the direction out; the paragraphs below stay as the statement of the questions.
+Each of these has an answer in the charter essay above ledger_table in level3, written by the ledgerathon and proven by hideless; the paragraphs below stay as the statement of the questions.
 
 **The two writes cannot be atomic.** PostgREST does not offer transactions, and the Supabase API has no way to send two statements in one call — the long-standing note about this in the design file remains true. So a mutation and its ledger row are two separate round trips, and the direction has to say which goes first and what it means when the second one fails. The standing assumption in our design notes is that neighboring database calls in a worker are not interleaved by anything else, which is what makes the pair workable in practice, but the failure case deserves a stated answer rather than an inherited one.
 

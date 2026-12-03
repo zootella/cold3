@@ -1,11 +1,11 @@
 
 # Ledger vs Edit-in-Place
 
-**Provisionally decided: mutate tables like an ordinary program, and be complete and verbose in ledger_table as we do it.** Rows get edited when data changes and removed when their absence is the correct current picture, and every one of those mutations writes an audit row carrying who, where, and when. That settles the direction; it does not settle that the direction works. We have not migrated a table this way yet, and unforeseen difficulty is exactly the kind of thing this argument was written to anticipate — so the case below is preserved in full, as it was written, with neither side softened.
+**Decided and done: mutate tables like an ordinary program, and be complete and verbose in ledger_table as we do it.** Rows get edited when data changes and removed when their absence is the correct current picture, and every one of those mutations writes an audit row carrying who, where, and when. The ledgerathon wrote the rows in September 2026 and the hideless sprint converted credential_table by December 3, 2026, without the unforeseen difficulty this argument was written to anticipate. The case below is preserved in full, as it was written in the summer of 2026 and in its present tense, with neither side softened.
 
-Read it that way: not as an open question waiting for a verdict, but as the reasoning the verdict was reached against, and the place to come back to if the first real migration turns up something the argument missed. What follows lays out both patterns and their costs so a single rule can be applied everywhere — likely as a focused sprint, not an incremental change. That sprint is now planned: hideless.md converts the tables, and the ledgerathon, done September 13, 2026, wrote the audit rows the conversion depends on.
+Read it that way: not as an open question waiting for a verdict, but as the reasoning the verdict was reached against, and the place to come back to if a later table turns up something the argument missed. What follows lays out both patterns and their costs so a single rule could be applied everywhere, as a focused sprint rather than an incremental change, which is how it went. Both sprints ran: the ledgerathon, done September 13, 2026, wrote the audit rows, and hideless, done December 3, 2026, converted the tables.
 
-## What we have today: ledger-style tables
+## What we had, before hideless: ledger-style tables
 
 credential_table is designed as a **ledger** — every state change is captured as either a new row or a hide flag on an existing row. We never mutate the data in a row's content cells.
 

@@ -55,13 +55,13 @@ Resolved, twice. In August 2026 the brownie held it all, totp's singleton as one
 
 # Credential events and audit trail
 
-**Decided: the audit trail moves to ledger_table, and credential_table becomes a snapshot.** Every addition, deletion, and mutation of a credential writes a ledger row recording who did it, at which browser, from what address, and when — full and verbose, because that table exists to be written to constantly and read rarely. Freed of carrying its own history, credential_table becomes what it looks like it should be: the currently correct picture, edited when something changes and emptied of a row when the row's absence is the truth. The direction is settled; the shape of the migration that gets there is not, and nothing below has been built.
+**Done: the audit trail lives in ledger_table, and credential_table is a snapshot.** Every addition, deletion, and mutation of a credential writes a ledger row recording who did it, at which browser, from what address, and when — full and verbose, because that table exists to be written to constantly and read rarely. Freed of carrying its own history, credential_table is what it looks like it should be: the currently correct picture, edited when something changes and emptied of a row when the row's absence is the truth. The ledgerathon wrote the rows in September 2026 and the hideless sprint converted the table by December 3, 2026.
 
-## Current state: hide does the work
+## Current state: edit and delete, with the ledger as the record
 
-`credential_table` has an `event_text` column holding Mentioned., Challenged., or Proven. Most credential functions write Proven. Removal uses `queryHide` (sets the `hide` column), which makes rows invisible to `queryGet`. Wallet was the first type to write Mentioned. and Challenged. rows (WalletProve1 writes both).
+`credential_table` holds one row per credential held or flow in flight, and `event_text` says which: Challenged. for a flow in flight, Proven. for a credential held. A change edits the row in place, a removal deletes it, a finished flow leaves its row the moment the code knows, and every one of those writes its ledger row from the function that mutates. That a user typed an address is a ledger row and never a credential row. Four unique indexes turn the rules the code checks into rules the table enforces: one session per browser, one name, password, and totp per user, one holder per proven name, address, or wallet, and one account per oauth identity. There is no hide column, and `credentialRows` in level3 is the one read every credential function starts from.
 
-The `hide` mechanism is convenient (level2 query helpers skip hidden rows by default) but destroys history. A user who enrolls TOTP, removes it, enrolls again — the first enrollment is gone, and hide records neither when it happened nor from where. That gap is real and is what the ledger rows answer, with more context than a hidden row could ever have carried.
+A user who enrolls TOTP, removes it, and enrolls again holds one Totp. row, and the ledger holds the three acts with who, where, and when, which is more than a hidden row could ever have carried.
 
 ## The road not taken: event rows replace hiding
 

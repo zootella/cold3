@@ -38,8 +38,7 @@ example2_table            table names end _table, lowercase and numerals ok
 
 row_tag         CHAR(21)  a globally unique tag to identify this row
 row_tick        BIGINT    set when we added the row
-hide            BIGINT    0 to start, nonzero to ignore this row in regular use
-                          ^ most tables start with these three columns
+                          ^ every table starts with these two columns
 
 password_hash   CHAR(52)  52 characters of a sha256 hash value encoded to base32
 user_name_text  TEXT      text which can be blank or long
@@ -217,9 +216,8 @@ even with all the method chaining
 
 
 
-hide, 0 by default, then nonzero to hide the row, perhaps because it's made not relevant by later rows, like the user deleted it, or edited it, or it's no longer necessary to come to the same conclusion
-hidden rows should never never be sent to the client, for any reason--it's ok for the server to look at them and make decisions based upon them, though
-but even that should be rare--when performing an audit for a staff member, or something related to keeping the system secure as it runs
+no table has a hide column: a row is edited when its data changes and deleted when its absence is the truth, and ledger_table keeps the history
+an audit for a staff member, or anything about keeping the system secure as it runs, reads the ledger, never a live table
 
 
 
@@ -443,7 +441,7 @@ records a user's lifecycle
 0 does not actually exist in this table or anywhere else, reserved
 1 new anonymous user we're letting leave traces, but who has not signed up yet
 2 regular signed up user in good standing
-3 account hidden, could be unhidden
+3 account hidden, could be unhidden (a state a column or a row would record, never a hide of the user's rows)
 4 account closed
 notice how permissions (creator, staff) are reflected elsewhere
 notice how reason for deleting (banned, user left) are also not reflected here

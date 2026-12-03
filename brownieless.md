@@ -4,6 +4,8 @@ The plan for the sprint that retires the brownie and the page-held envelope. Thr
 
 Nothing about what the flows do for the user changes, and no migration is needed: credential_table's json column and level2's json-path filter already exist, so the whole sprint is code. It is the first of a run of simplifications, ahead of the smaller dog, and it reopens a fork credential.md recorded as decided in August 2026, two days before jsonb arrived and removed the objection that decided it.
 
+One correction to read the sections below with. Where they say a Challenged. row is hidden when its flow finishes, cancels, or is replaced, read deleted: the hideless sprint, done December 3, 2026, took the hide column out of every table, so a finished flow leaves its row the moment the code knows, a challenge becomes its proof by an edit of the same row, and the ledger row written at each of those moments is the record the hidden row used to be. The questions below that were deferred to the credential_table pass were settled the same way.
+
 The flows appear below from simplest to most involved: totp, then wallet, then otp. Each has the same four parts: how it works today, exactly, in every place its data lands; how it works brownieless; the testing and refactoring steps; and notes worth carrying into the work. The values in every example are one set, minted by icarus itself with Tag, hashText, the validators, and the real keys opened the way the test runner opens them, so where a value recurs it recurs exactly, and where two differ they visibly differ. Strings are quoted and numbers bare, as in the code.
 
 ```
