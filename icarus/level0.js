@@ -444,7 +444,7 @@ export function toTextOrBlank(r) { return hasText(r) ? r : '' }
 export function intToText(i, m = 0) { return _intToText(i, m, true) }//default minimum zero, or pass custom minimum like 1 or -1
 export function textToInt(s, m = 0) { return _textToInt(s, m, true) }
 function _intToText(i, m, trip) {//true to check conversion in a round trip
-	checkIntOld(i, m)//check minimum, starting with given number
+	checkInt(i); checkInt(m); if (i < m) toss('bounds', {i, m})//check minimum, starting with given number
 	let s = i+''//convert
 	if (trip) checkSame(i, _textToInt(s, m, false))//check round trip
 	return s
@@ -452,7 +452,7 @@ function _intToText(i, m, trip) {//true to check conversion in a round trip
 function _textToInt(s, m, trip) {
 	let i = parseInt(s, 10)//convert, specify radix of base10
 	if (trip) checkSame(s, _intToText(i, m, false))//check round trip
-	checkIntOld(i, m)//check minimum, now that we have the number
+	checkInt(i); checkInt(m); if (i < m) toss('bounds', {i, m})//check minimum, now that we have the number
 	return i
 }
 test(() => {
@@ -587,7 +587,7 @@ export function mulberryData({seed, size}) {
 
 //split a long string of characters into words so it wraps nicely, none longer than max
 export function cutRandomWords(s, min, max) {
-	checkTextOld(s); checkInt1(min); checkIntOld(max, min)
+	checkTextOld(s); checkInt1(min); checkInt(max); if (max < min) toss('bounds', {min, max})
 	let words = [], i = 0
 	while (i < s.length) {
 		let remaining = s.length - i
@@ -649,7 +649,7 @@ export function tickToDay(t) {//rounds back to the start of the day t is in
 	return `${year}${month}${day}`
 }
 export function dayToTick(s) {
-	let year = textToInt(s.slice(0, 4)); checkIntOld(year, 1970)//start of the Unix epoch
+	let year = textToInt(s.slice(0, 4)); if (year < 1970) toss('bounds', {s, year})//start of the Unix epoch
 	let month = Time.months.janToOne[s.slice(4, 7)]; if (!month) toss('data', {s})
 	let day = textToInt(s.slice(7)); checkInt1(day); if (day > 31) toss('data', {s})
 	return Date.UTC(year, month-1, day)//returns a tick count

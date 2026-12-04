@@ -16,7 +16,7 @@ random32,
 import {//from level0
 Now, sayDate, sayTick, isExpired,
 log, logTo, noop, test, ok, toss,
-checkIntOld, checkInt0, checkInt1, minInt, isInt1, hasText, checkTextOld,
+checkIntOld, checkInt0, checkInt1, minInt, isInt, isInt1, hasText, checkTextOld,
 toTextOrBlank,
 parseKeyFile, parseKeyBlock, lookupKey, listAllKeyValues,
 sameIgnoringCase, sameIgnoringTrailingSlash,
@@ -1942,8 +1942,8 @@ function isQueryTag(s) {//a tag must be 21 letters and numbers
 function isQueryHash(s) {//a sha256 hash value in base32 without padding is 52 A-Z and 2-7
 	return typeof s == 'string' && s.length == hash_length && /^[A-Z2-7]+$/.test(s)
 }
-function isQueryInt(i) {//minInt is the integer check the whole codebase asks, and here the minimum opens all the way down, because a column may hold negative numbers
-	return minInt(i, Number.MIN_SAFE_INTEGER)
+function isQueryInt(i) {//any whole number javascript holds exactly, because a column may hold negative numbers
+	return isInt(i)
 }
 test(() => {
 	checkQueryRow({
@@ -2017,7 +2017,7 @@ test(() => {
 	ok(!isQueryHash('3LZ6DTMBR2LHVN66AF4I2UU3BK5NFMZEVPH5UWEF3O7A3PMGO38A'))//invalid character
 	ok(!isQueryHash('3LZ6DTMBR2LHVN66AF4I2UU3BK5NFMZEVPH5UWEF3O7A3PMGO3EA2'))//too long
 
-	//a cell with no type suffix holds an integer, and negative ones are fine here, unlike minInt's default minimum of zero; what an integer must be, and everything it can't be, is minInt's own test
+	//a cell with no type suffix holds an integer, and negative ones are fine here, unlike a count; what an integer must be, and everything it can't be, is isInt's own test
 	ok(isQueryInt(0))
 	ok(isQueryInt(-500))
 	ok(isQueryInt(1737493381245))

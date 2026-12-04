@@ -17,7 +17,7 @@ prefix1, prefix2,
 } from './core.js'
 import {//from level0
 Now, sayDate, sayTick,
-noop, test, ok, toss, checkIntOld, checkInt0, hasText,
+noop, test, ok, toss, checkIntOld, checkInt, checkInt0, hasText,
 checkNumerals, takeNumerals,
 log,
 checkTextOld,
@@ -985,7 +985,7 @@ export function ageDate(rawDate_fromUser, offsetMinutes_fromPage) {//called by s
 function _ageDate(rawDate_fromUser, offsetMinutes_fromPage, now_fromClock) {//separate so tests can simulate now time
 	let date_fromUser = checkDate(rawDate_fromUser)//date has .year .month .day numbers; throws if raw wasn't valid
 
-	checkIntOld(offsetMinutes_fromPage, zoneMin)
+	checkInt(offsetMinutes_fromPage)
 	if (//untrusted because from the page, but make sure it's possible for how time zones work on Earth
 		offsetMinutes_fromPage < zoneMin ||
 		offsetMinutes_fromPage > zoneMax) toss('page offset range', {rawDate_fromUser, date_fromUser, offsetMinutes_fromPage})

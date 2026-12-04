@@ -20,7 +20,7 @@ import {//from level0
 Now, sayDate, sayTick,
 log, logTo, noop, test, ok, toss,
 textToInt, hasText, checkTextOld, checkTextOrBlank,
-checkIntOld, checkInt0, checkInt1, roundDown,
+checkIntOld, checkInt, checkInt0, checkInt1, roundDown,
 isInSimulationMode, ageNow,
 } from './level0.js'
 import {//from level1
@@ -1164,7 +1164,7 @@ ALTER TABLE delay_table ENABLE ROW LEVEL SECURITY;
 
 export async function recordDelay({task, d1, d2, d3, d4, d5, origin, browserHash, userTag, ipText}) {
 	checkTextOld(task)
-	checkIntOld(d1, -1); checkIntOld(d2, -1); checkIntOld(d3, -1); checkIntOld(d4, -1); checkIntOld(d5, -1)
+	for (let d of [d1, d2, d3, d4, d5]) { checkInt(d); if (d < -1) toss('bounds', {d}) }
 	checkTextOld(origin); checkHash(browserHash); checkTagOrBlank(userTag); checkTextOrBlank(ipText);
 	await queryAddRow({table: 'delay_table', row: {
 		task_text: task,
@@ -1331,7 +1331,8 @@ function _ledgerRow(e, now) {//check one record and shape it as a ledger_table r
 		browser = door.browser,//the browser's account of itself, the door's agent string unless the record extends it, as a hit does with what the page said about its graphics
 	} = e
 	checkAction(action); checkActionOrBlank(event); checkActionOrBlank(provider); checkHash(browserHash)
-	checkTagOrBlank(userTag); checkHashOrBlank(hash); checkTagOrBlank(tag); checkIntOld(duration, -1); checkPlain(json); checkPlain(browser)
+	checkTagOrBlank(userTag); checkHashOrBlank(hash); checkTagOrBlank(tag); checkPlain(json); checkPlain(browser)
+	checkInt(duration); if (duration < -1) toss('bounds', {duration})
 	checkTag(door.tag); checkTextOrBlank(door.ip); checkTextOrBlank(door.origin); checkPlain(door.geography); checkPlain(door.browser)//what the ledger requires of the door above it, beyond the browser hash checked above: every door mints a tag, a worker door has all four of the rest, a lambda door has none of them, and a test door is whatever the test made
 	return {
 		row_tick: now,
