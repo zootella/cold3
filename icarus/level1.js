@@ -17,7 +17,7 @@ prefix1, prefix2,
 } from './core.js'
 import {//from level0
 Now, sayDate, sayTick,
-noop, test, ok, toss, checkIntOld, checkInt, checkInt0, hasText,
+noop, test, ok, toss, checkIntOld, checkInt, checkInt0, hasText, isText,
 checkNumerals, takeNumerals,
 log,
 checkTextOld,
@@ -494,8 +494,8 @@ export function validateName(raw, limit) {//raw text from either the first (page
 	let f2 = trimLine(cropped)//"東京❤️女の子" valid for display on the page
 	let f1 = slug(cropped)//"Tokyo-Girl" working and correct route for links
 	let f0 = f1.toLowerCase()//"tokyo-girl" reserved to prevent duplicates, also a working route
-	let k = hasText(f2) && hasText(f1) && hasText(f0) && !reservedRoutes.has(f0)
-	let f2ok = hasText(f2)
+	let k = isText(f2) && isText(f1) && isText(f0) && !reservedRoutes.has(f0)
+	let f2ok = isText(f2)
 	return {ok: k, f0, f1, f2, f2ok, raw, cropped}
 }
 test(() => {
@@ -523,14 +523,14 @@ test(() => {
 export function validateTitle(raw, limit) {
 	let cropped = cropToLimit(raw, limit, Limit.title)
 	let f0 = trimLine(cropped)
-	if (!hasText(f0)) return {f0, raw, cropped}
+	if (!isText(f0)) return {f0, raw, cropped}
 	return {ok: true, f0, raw, cropped}
 }
 
 export function validatePost(raw, limit) {//returns an array of paragraphs
 	let cropped = cropToLimit(raw, limit, Limit.post)
 	let lines = trimLines(cropped)
-	if (!hasText(lines.text)) return {raw, cropped}
+	if (!isText(lines.text)) return {raw, cropped}
 	return {ok: true, f0: lines.text, lines, raw, cropped}//normal form is single string with \n at the end of each line, also including lines, the array, which will be useful if this is going to get rendered into <p> tags or something on a web page
 }
 
@@ -569,7 +569,7 @@ export function checkAction(action) { if (!hasAction(action)) toss('form', {acti
 export function checkActions({action, actions}) { if (actions?.length && !hasActions({action, actions})) toss('form', {action, actions}) }//optional convenience for api endpoint code; only checks if actions list is provided
 export function checkActionOrBlank(action) { if (!hasActionOrBlank(action)) toss('form', {action}) }
 function hasAction(action) {
-	return hasText(action) && /^[A-Z][A-Za-z0-9]*\.$/.test(action)
+	return isText(action) && /^[A-Z][A-Za-z0-9]*\.$/.test(action)
 }
 function hasActionOrBlank(action) { return action === '' || hasAction(action) }//a cell that names a tag when there is one to name, and is blank when there isn't; === because 0 and false are not the blank
 function hasActions({action, actions}) {
@@ -780,7 +780,7 @@ export function validatePhone(raw, limit) {
 	let f0 = phone.format('E.164')//as established by the International Telecommunication Union
 	let f1 = f0//use E.164 with APIs, also
 	let f2 = phone.formatInternational()//prettier, with spaces, for the user to see on the page
-	if (!hasText(f0) || !hasText(f2)) return {f0, f1, f2, raw, cropped, assumedRegion, phone}
+	if (!isText(f0) || !isText(f2)) return {f0, f1, f2, raw, cropped, assumedRegion, phone}
 
 	return {ok: true, f0, f1, f2, raw, cropped, assumedRegion, phone}
 }

@@ -482,7 +482,7 @@ export function checkNumerals(s, length) {//s must be one or many numerals, opti
 	if (!isNumerals(s, length)) toss('valid', {s})
 }
 export function isNumerals(s, length) {//true if s is not blank and only numerals 0-9, can start 0
-	if (!hasText(s)) return false//blank or not a string
+	if (!isText(s)) return false//blank or not a string
 	if (!/^\d+$/.test(s)) return false//not all numerals
 	if (length && s.length != length) return false//required length wrong
 	return true

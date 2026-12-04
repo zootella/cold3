@@ -24,7 +24,7 @@ else                                         method = 'messages'
 refInstruction.value = `Check your ${method} for the code we sent`
 
 const computedState = computed(() => {
-	return hasText(takeNumerals(refGuess.value)) ? 'ready' : 'ghost'//clickable after even the first number, intentionally
+	return isText(takeNumerals(refGuess.value)) ? 'ready' : 'ghost'//clickable after even the first number, intentionally
 })
 
 async function onClick() {

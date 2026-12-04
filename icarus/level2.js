@@ -16,7 +16,7 @@ random32,
 import {//from level0
 Now, sayDate, sayTick, isExpired,
 log, logTo, noop, test, ok, toss,
-checkIntOld, checkInt0, checkInt1, minInt, isInt, isInt1, hasText, checkTextOld,
+checkIntOld, checkInt0, checkInt1, minInt, isInt, isInt1, hasText, checkTextOld, isText, checkText,
 toTextOrBlank,
 parseKeyFile, parseKeyBlock, lookupKey, listAllKeyValues,
 sameIgnoringCase, sameIgnoringTrailingSlash,
@@ -281,9 +281,9 @@ export async function runTestsSticker() {
 export function Key(search) {
 	loadKeys()
 
-	checkTextOld(search)
+	checkText(search)
 	let value = lookupKey(_keys, search)
-	if (!hasText(value)) toss('key not found')//every key lookup must succeed
+	if (!isText(value)) toss('key not found')//every key lookup must succeed
 	return value
 }
 let _keys = [], _redactions = [], _alreadyLoaded, _alreadyDecrypted//only decrypt once, on door open; only load public once, on first search with Key()
@@ -347,7 +347,7 @@ export function composeCookieName() { return (isCloud() ? cookie_secure_prefix :
 export function composeCookieValue(tag) { return `${cookie_value_warning}${tag}` }
 export function parseCookieValue(value) {
 	if (
-		hasText(value) &&//got something,
+		isText(value) &&//got something,
 		value.length == cookie_value_warning.length+Limit.tag &&//length looks correct,
 		value.startsWith(cookie_value_warning)) {//and prefix is intact,
 		let tag = value.slice(-Limit.tag)//slice out the tag at the end of the cookie value
@@ -372,7 +372,7 @@ export function parseCookieValue(value) {
 //just watch out for a replayed envelope, or getting a valid envelope for one think and playing it right away someplace else
 
 export async function sealEnvelope(action, duration, letter) {
-	checkTextOld(action)//action we'll add to letter and seal into envelope
+	checkText(action)//action we'll add to letter and seal into envelope
 	checkInt0(duration)//duration of milliseconds, we'll set expiration to the date this much time later than now
 
 	letter.action = action
@@ -383,7 +383,7 @@ export async function sealEnvelope(action, duration, letter) {
 	return envelope
 }
 export async function openEnvelope(action, envelope, options) {
-	checkTextOld(action)//required matching action; watch out for an attacker submitting a recently created envelope for another purpose!
+	checkText(action)//required matching action; watch out for an attacker submitting a recently created envelope for another purpose!
 	if (!envelope) toss('missing envelope', {action, envelope, options})
 
 	let symmetric = encryptSymmetric(cutAfterLast(Key('envelope, secret'), '_'))
@@ -520,7 +520,7 @@ export async function fetchLambda({from, route, action, body = {}}) {//fetch to 
 }
 export async function fetchProvider({url, options}) {//from a worker or lambda, fetch to a third-party REST API
 	checkUrl(url)
-	checkTextOld(options.method)//must explicitly indicate method
+	checkText(options.method)//must explicitly indicate method
 
 	const f = typeof $fetch == 'function' ? $fetch : ofetch//worker has Nuxt's $fetch; lambda uses ofetch directly, same underlying module
 	return await f(url, options)//f is $fetch in worker, ofetch in lambda, and both throw on a non-2XX response code; no timeout unless the provider imposes one

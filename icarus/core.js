@@ -3,7 +3,7 @@ import {//from level0
 noop, test, ok, bad,
 Now, sayTick,
 toss, log, commas,
-checkIntOld, checkInt0, checkInt1, checkTextOld, hasText, checkTextOrBlank, checkString, isNumerals, textToInt,
+checkIntOld, checkInt0, checkInt1, checkTextOld, checkText, hasText, checkTextOrBlank, checkString, isNumerals, textToInt,
 mulberryData,
 checkNumerals,
 _customErrorKeys,
@@ -206,13 +206,13 @@ ttd march2025
 []have a test that shows .slice safely going off the edge
 */
 export function cut(s, t) {
-	checkString(s); checkTextOld(t)
+	checkString(s); checkText(t)
 	const i = s.indexOf(t)
 	if (i == -1) return {found: false, before: s, tag: '', after: ''}
 	else         return {found: true,  before: s.slice(0, i), tag: s.slice(i, i + t.length), after: s.slice(i + t.length)}
 }
 export function cutLast(s, t) {
-	checkString(s); checkTextOld(t)
+	checkString(s); checkText(t)
 	const i = s.lastIndexOf(t)
 	if (i == -1) return {found: false, before: s, tag: '', after: ''}
 	else         return {found: true,  before: s.slice(0, i), tag: s.slice(i, i + t.length), after: s.slice(i + t.length)}
@@ -334,10 +334,10 @@ export function Data(p) {//a Data wraps Uint8Array for type and bounds checks an
 	if      (p.buffer instanceof ArrayBuffer) { _array = new Uint8Array(p.buffer) }//put a uint8 array view over the buffer
 	else if (p.array  instanceof Uint8Array)  { _array = p.array                  }//just save the given array
 	else if (p.text)   {                      _array = textToArray(p.text,     true); _text   = p.text   }//decode the text to make the array
-	else if (p.base16) { checkTextOld(p.base16); _array = base16ToArray(p.base16, true); _base16 = p.base16 }
-	else if (p.base32) { checkTextOld(p.base32); _array = base32ToArray(p.base32, true); _base32 = p.base32 }
-	else if (p.base62) { checkTextOld(p.base62); _array = base62ToArray(p.base62, true); _base62 = p.base62 }
-	else if (p.base64) { checkTextOld(p.base64); _array = base64ToArray(p.base64, true); _base64 = p.base64 }
+	else if (p.base16) { checkText(p.base16); _array = base16ToArray(p.base16, true); _base16 = p.base16 }
+	else if (p.base32) { checkText(p.base32); _array = base32ToArray(p.base32, true); _base32 = p.base32 }
+	else if (p.base62) { checkText(p.base62); _array = base62ToArray(p.base62, true); _base62 = p.base62 }
+	else if (p.base64) { checkText(p.base64); _array = base64ToArray(p.base64, true); _base64 = p.base64 }
 	else if (p.random) { checkInt1(p.random); _array = new Uint8Array(p.random); crypto.getRandomValues(_array) }//generate a random array
 	else { toss('type', {p}) }
 
@@ -635,7 +635,7 @@ function _base62ToArray(s) {
 export function base62ToInt(s) { return _base62ToInt(s, true) }//true to perform round-trip check
 export function intToBase62(i) { return _intToBase62(i, true) }
 function _base62ToInt(s, trip) {
-	checkTextOld(s)
+	checkText(s)
 	let i = 0
 	for (let sIndex = 0; sIndex < s.length; sIndex++) {
 		i = (i * 62) + alphabet62Int.indexOf(s[sIndex])
@@ -971,7 +971,7 @@ test(() => {
 export const hash_size = 32//the hash value is 32 bytes
 export const hash_length = 52//which is 52 characters in base 32 without padding
 export function checkHash(s) {
-	checkTextOld(s); if (s.length != hash_length) toss('data', {s})
+	checkText(s); if (s.length != hash_length) toss('data', {s})
 	Data({base32: s})//this will do a round trip check and throw if not ok, but may be slow for every request
 }
 export function checkHashOrBlank(s) { if (s === ''); else checkHash(s); return s }//a cell that holds a hash or the blank, like credential_table's hash_text
@@ -2062,8 +2062,7 @@ export function safefill(words, ...fields) {//strings is not lines, it's the lit
 	return checkSafeFill(s)//make sure the finished text also passes, blocks blank template, essentially
 }
 function checkSafeFill(s) {
-	checkTextOld(s)//must be string that is not blank and does not trim to blank, and...
-	if (s.trim() != s) toss('check', {s})//must not start or end with whitepsace
+	checkText(s)//must be a string that is not blank, with no whitespace at either end, and...
 	if (/[\r\n\t]|  /.test(s)) toss('check', {s})//must not have tabs, newlines, or double spaces
 	if (s == '[object Object]') toss('check', {s})//must not look like an object incorrectly turned into a string
 	if (s == '[object Promise]') toss('check', {s})

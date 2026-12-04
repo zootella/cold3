@@ -19,7 +19,7 @@ random32,
 import {//from level0
 Now, sayDate, sayTick,
 log, logTo, noop, test, ok, toss,
-textToInt, hasText, checkTextOld, checkTextOrBlank, checkString,
+textToInt, hasText, isText, checkTextOld, checkTextOrBlank, checkString,
 checkIntOld, checkInt, checkInt0, checkInt1, roundDown,
 isInSimulationMode, ageNow,
 } from './level0.js'
@@ -933,7 +933,7 @@ export async function credentialOtpGet({userTag, type}) {
 	checkTag(userTag)
 	let rows = await credentialRows({user_tag: userTag, type_text: type})//her Proven. and Challenged. rows, newest first
 	let proofs = rows.filter(r => r.event_text == 'Proven.')
-	let live = rows.filter(r => r.event_text == 'Challenged.' && hasText(r.json.tag) && Now() < r.row_tick + otpConstants.expiration)//live while it carries a tag and is inside its twenty minutes; a stale one is ignored until the next send replaces it, and a row without a tag, like a test fixture, never reads as live
+	let live = rows.filter(r => r.event_text == 'Challenged.' && isText(r.json.tag) && Now() < r.row_tick + otpConstants.expiration)//live while it carries a tag and is inside its twenty minutes; a stale one is ignored until the next send replaces it, and a row without a tag, like a test fixture, never reads as live
 	let addresses = proofs.map(r => ({f0: r.f0_text, f1: r.f1_text, f2: r.f2_text, event: 'Proven.'}))
 	for (let r of live) if (!addresses.some(a => a.f0 == r.f0_text)) addresses.push({f0: r.f0_text, f1: r.f1_text, f2: r.f2_text, event: 'Challenged.'})//pending, unless she holds it already and is proving it again, when the proof is the address
 	let challenges = live.map(r => ({tag: r.json.tag, start: r.row_tick, address: {ok: true, f0: r.f0_text, f1: r.f1_text, f2: r.f2_text, type: r.type_text}}))//what the page needs to draw an enter box: the tag it sends back with the guess, the start for the clock, and the address; never the answer
