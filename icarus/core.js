@@ -3,7 +3,7 @@ import {//from level0
 noop, test, ok, bad,
 Now, sayTick,
 toss, log, commas,
-checkInt, checkText, hasText, checkTextOrBlank, isNumerals, textToInt,
+checkIntOld, checkTextOld, hasText, checkTextOrBlank, isNumerals, textToInt,
 mulberryData,
 checkNumerals,
 _customErrorKeys,
@@ -67,7 +67,7 @@ export function inSeconds(t) { return t / Time.second }//cookies and some other 
 export function tickToText(t) { let s = _tickToText(t); let t2 = _textToTick(s); checkSame(t, t2); return s }
 export function textToTick(s) { let t = _textToTick(s); let s2 = _tickToText(t); checkSame(s, s2); return t }
 function _tickToText(tick) {
-	checkInt(tick)
+	checkIntOld(tick)
 	let date = new Date(tick)
 	let y = date.getUTCFullYear()//year, 1970+
 	let m = date.getUTCMonth()//month index, 0 january through 11 december
@@ -206,13 +206,13 @@ ttd march2025
 []have a test that shows .slice safely going off the edge
 */
 export function cut(s, t) {
-	checkTextOrBlank(s); checkText(t)
+	checkTextOrBlank(s); checkTextOld(t)
 	const i = s.indexOf(t)
 	if (i == -1) return {found: false, before: s, tag: '', after: ''}
 	else         return {found: true,  before: s.slice(0, i), tag: s.slice(i, i + t.length), after: s.slice(i + t.length)}
 }
 export function cutLast(s, t) {
-	checkTextOrBlank(s); checkText(t)
+	checkTextOrBlank(s); checkTextOld(t)
 	const i = s.lastIndexOf(t)
 	if (i == -1) return {found: false, before: s, tag: '', after: ''}
 	else         return {found: true,  before: s.slice(0, i), tag: s.slice(i, i + t.length), after: s.slice(i + t.length)}
@@ -246,11 +246,11 @@ test(() => {
 })
 
 export function replaceAll(s, tag1, tag2) {//in s, find all instances of tag1, and replace them with tag2
-	checkText(tag1); checkText(tag2)
+	checkTextOld(tag1); checkTextOld(tag2)
 	return s.split(tag1).join(tag2)
 }
 export function replaceOne(s, tag1, tag2) {//this time, only replace the first one
-	checkText(tag1); checkText(tag2)//replace's behavior only works this way if tag1 is a string!
+	checkTextOld(tag1); checkTextOld(tag2)//replace's behavior only works this way if tag1 is a string!
 	return s.replace(tag1, tag2)
 }
 test(() => {
@@ -285,7 +285,7 @@ test(() => {
 //                       
 
 export function Bin(capacity) {//a Bin wraps ArrayBuffer for type and bounds checks and format conversion
-	checkInt(capacity, 1)//must request capacity of 1+ bytes
+	checkIntOld(capacity, 1)//must request capacity of 1+ bytes
 
 	//private members hang out in this function the return object came from, and are still here later!
 	let _capacity = capacity//how many bytes it can hold
@@ -298,7 +298,7 @@ export function Bin(capacity) {//a Bin wraps ArrayBuffer for type and bounds che
 	b.size = function() { return _size }//how many bytes it does hold
 	b.add = function(p) {
 		if (typeof p == 'number') {
-			checkInt(p, 0); if (p > 255) toss('value', {b, p})
+			checkIntOld(p, 0); if (p > 255) toss('value', {b, p})
 			if (_size + 1 > _capacity) toss('bounds', {b, p})
 			_array[_size] = p; _size++
 		} else if (p.type == 'Data') {
@@ -334,11 +334,11 @@ export function Data(p) {//a Data wraps Uint8Array for type and bounds checks an
 	if      (p.buffer instanceof ArrayBuffer) { _array = new Uint8Array(p.buffer) }//put a uint8 array view over the buffer
 	else if (p.array  instanceof Uint8Array)  { _array = p.array                  }//just save the given array
 	else if (p.text)   {                      _array = textToArray(p.text,     true); _text   = p.text   }//decode the text to make the array
-	else if (p.base16) { checkText(p.base16); _array = base16ToArray(p.base16, true); _base16 = p.base16 }
-	else if (p.base32) { checkText(p.base32); _array = base32ToArray(p.base32, true); _base32 = p.base32 }
-	else if (p.base62) { checkText(p.base62); _array = base62ToArray(p.base62, true); _base62 = p.base62 }
-	else if (p.base64) { checkText(p.base64); _array = base64ToArray(p.base64, true); _base64 = p.base64 }
-	else if (p.random) { checkInt(p.random, 1); _array = new Uint8Array(p.random); crypto.getRandomValues(_array) }//generate a random array
+	else if (p.base16) { checkTextOld(p.base16); _array = base16ToArray(p.base16, true); _base16 = p.base16 }
+	else if (p.base32) { checkTextOld(p.base32); _array = base32ToArray(p.base32, true); _base32 = p.base32 }
+	else if (p.base62) { checkTextOld(p.base62); _array = base62ToArray(p.base62, true); _base62 = p.base62 }
+	else if (p.base64) { checkTextOld(p.base64); _array = base64ToArray(p.base64, true); _base64 = p.base64 }
+	else if (p.random) { checkIntOld(p.random, 1); _array = new Uint8Array(p.random); crypto.getRandomValues(_array) }//generate a random array
 	else { toss('type', {p}) }
 
 	//methods
@@ -352,7 +352,7 @@ export function Data(p) {//a Data wraps Uint8Array for type and bounds checks an
 	d.base62 = function() { if (_base62) { return _base62 } else { _base62 = arrayToBase62(_array, true); return _base62 } }
 	d.base64 = function() { if (_base64) { return _base64 } else { _base64 = arrayToBase64(_array, true); return _base64 } }
 	d.get    = function(i) {//get the byte at index i, returns a number 0x00 0 through 0xff 255
-		checkInt(i); if (i >= _array.length) toss('bounds', {d, i})
+		checkIntOld(i); if (i >= _array.length) toss('bounds', {d, i})
 		return _array[i]
 	}
 
@@ -635,16 +635,16 @@ function _base62ToArray(s) {
 export function base62ToInt(s) { return _base62ToInt(s, true) }//true to perform round-trip check
 export function intToBase62(i) { return _intToBase62(i, true) }
 function _base62ToInt(s, trip) {
-	checkText(s)
+	checkTextOld(s)
 	let i = 0
 	for (let sIndex = 0; sIndex < s.length; sIndex++) {
 		i = (i * 62) + alphabet62Int.indexOf(s[sIndex])
 	}
-	if (trip) checkSame(s, _intToBase62(i, false))//runs checkInt(i), which you should do before returning it
+	if (trip) checkSame(s, _intToBase62(i, false))//runs checkIntOld(i), which you should do before returning it
 	return i
 }
 function _intToBase62(i, trip) {
-	checkInt(i)
+	checkIntOld(i)
 	if (i == 0) return alphabet62Int[0]
 	let remaining = i
 	let s = ''
@@ -860,7 +860,7 @@ test(() => {
 
 //choose a letter from the given alphabet that is a result of the hash of s
 export async function otpPrefix(s, alphabet) {
-	checkText(s); checkText(alphabet)
+	checkTextOld(s); checkTextOld(alphabet)
 	return prefix1(await Data({text: s}).hash(), alphabet)
 }
 test(async () => {
@@ -870,7 +870,7 @@ test(async () => {
 })
 
 export function otpGenerate(strength) {//generate a random numeric code avoiding starting 0 and any three in a row
-	checkInt(strength, 1)//provide strength as the desired length, like 4 "1234" or 6 "123456"
+	checkIntOld(strength, 1)//provide strength as the desired length, like 4 "1234" or 6 "123456"
 	const ten = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 	let random = crypto.getRandomValues(new Uint32Array(strength))//we'll modulo each random 32bit/4byte/0-4.2million value unsigned integer into a single digit 0-9
 	let i = 0
@@ -931,8 +931,8 @@ noop(() => {//fuzz test
 
 export function checkTextSame(s1, s2) { if (!hasTextSame(s1, s2)) toss('same', {s1, s2}) }
 export function hasTextSame(s1, s2) {
-	checkText(s1)
-	checkText(s2)//return false on different, but *throw* if given any blanks!
+	checkTextOld(s1)
+	checkTextOld(s2)//return false on different, but *throw* if given any blanks!
 
 	let d1 = Data({text: s1})
 	let d2 = Data({text: s2})//normalize canonical in case the user entered the same characters with different encoding
@@ -971,7 +971,7 @@ test(() => {
 export const hash_size = 32//the hash value is 32 bytes
 export const hash_length = 52//which is 52 characters in base 32 without padding
 export function checkHash(s) {
-	checkText(s); if (s.length != hash_length) toss('data', {s})
+	checkTextOld(s); if (s.length != hash_length) toss('data', {s})
 	Data({base32: s})//this will do a round trip check and throw if not ok, but may be slow for every request
 }
 export function checkHashOrBlank(s) { if (s === ''); else checkHash(s); return s }//a cell that holds a hash or the blank, like credential_table's hash_text
@@ -1065,7 +1065,7 @@ export async function passwordCycles() {//suggest a number of 100k iterations fo
 	}
 }
 export async function passwordHash({passwordText, cycles, saltData}) {
-	checkText(passwordText); checkInt(cycles, 1)
+	checkTextOld(passwordText); checkIntOld(cycles, 1)
 	if (saltData.size() != password_salt_size) toss('data')
 	//(1) Data uses normalization Form C, canonical composition so if a returning user enters the same characters with a different composition, the bytes in passwordData will still match
 	//(2) SHA256 the cleartext password bytes once so the message data we give to PBKDF2 is always the same length; both good form and necessary for the speed measurements from passwordCycles() to apply here
@@ -1866,8 +1866,8 @@ export function fraction_old_design(tops, bottoms) {
 	let d = 1n
 
 	//multiply
-	tops.forEach(   i => { checkInt(i); n *= _toBig(i) })
-	bottoms.forEach(i => { checkInt(i); d *= _toBig(i) })
+	tops.forEach(   i => { checkIntOld(i); n *= _toBig(i) })
+	bottoms.forEach(i => { checkIntOld(i); d *= _toBig(i) })
 
 	//divide and return answer set
 	if (d == 0) toss('divide by zero', {tops, bottoms, d})//very important
@@ -2062,7 +2062,7 @@ export function safefill(words, ...fields) {//strings is not lines, it's the lit
 	return checkSafeFill(s)//make sure the finished text also passes, blocks blank template, essentially
 }
 function checkSafeFill(s) {
-	checkText(s)//must be string that is not blank and does not trim to blank, and...
+	checkTextOld(s)//must be string that is not blank and does not trim to blank, and...
 	if (s.trim() != s) toss('check', {s})//must not start or end with whitepsace
 	if (/[\r\n\t]|  /.test(s)) toss('check', {s})//must not have tabs, newlines, or double spaces
 	if (s == '[object Object]') toss('check', {s})//must not look like an object incorrectly turned into a string
@@ -2416,7 +2416,7 @@ function squareSafe1(c) {
 	return squareSet1.has(c)//very fast lookup
 }
 function squareSafe2(s) {
-	if (typeof s != 'string') toss('data', {s})//instead of checkText, which doesn't allow blank
+	if (typeof s != 'string') toss('data', {s})//instead of checkTextOld, which doesn't allow blank
 	if (!squareSet2) squareSet2 = new Set(squareAlphabet2)
 	for (let i = 0; i < s.length; i++) {//olde fashioned loop is faster because no es6 iterator
 		if (!squareSet2.has(s[i])) toss('data', {s, i})
@@ -2623,7 +2623,7 @@ test(() => {
 	ok(look20Primitive(5).type == 'number')
 	ok(look20Primitive(5n).type == 'bigint')
 	ok(look20Primitive('').type == 'string')
-	ok(look20Primitive(checkText).type == 'function')
+	ok(look20Primitive(checkTextOld).type == 'function')
 })
 function look30Instance(q) {
 	if      (q instanceof RegExp)    return {type: 'RegExp'}//after those, we have to use instanceof

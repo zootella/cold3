@@ -11,7 +11,7 @@ async function doorHandleBelow({door, body, action}) {
 	let r = {}
 	r.sticker = Sticker()
 
-	checkText(body.message)
+	checkTextOld(body.message)
 	r.hash = await hashText(body.message)
 
 	if (action == 'Get.') {

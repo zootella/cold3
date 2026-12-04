@@ -84,7 +84,7 @@ let _simulationDelay = 0
 export function Now() { return Date.now() + _simulationDelay }
 export function ageNow(delay) {
 	if (!_simulationMode) toss('mode')
-	checkInt(delay)
+	checkIntOld(delay)
 	_simulationDelay += delay//move the clock forward by delay milliseconds to test expiration
 }
 
@@ -307,7 +307,7 @@ Okay, so I want to change that to be more strict. I want text to mean that s has
 /*  \ <`.  \         |   */
 /*   \ \ `. \        |   */  // Make sure s is a string that has some text,
 /*    \ \  `.`.      |   */  // meaning it's not blank, and not just space
-/*     \ \   `.`.    |   */  export function checkText(s) {
+/*     \ \   `.`.    |   */  export function checkTextOld(s) {
 /*      \ \    `.`.  |   */    if (!hasText(s)) toss('type', {s})
 /*       \ \     `.`.|   */    return s//pass the text through
 /*        \ \      `.`.  */  }
@@ -328,7 +328,7 @@ Okay, so I want to change that to be more strict. I want text to mean that s has
 	ok(!hasText('\t\r\n'))//nonprinting characters
 })
 
-export function checkInt(i, m) { if (!minInt(i, m)) toss('bounds', {i, m}) }
+export function checkIntOld(i, m) { if (!minInt(i, m)) toss('bounds', {i, m}) }
 export function minInt(i, m = 0) {//is i a whole number javascript holds exactly, at or above the minimum m, which defaults to zero because counts and ticks only go negative when a caller asks
 	return Number.isSafeInteger(i) && Number.isSafeInteger(m) && i >= m//check m too, so a malformed minimum fails here rather than quietly turning away every value it meets
 }
@@ -383,7 +383,7 @@ export function toTextOrBlank(r) { return hasText(r) ? r : '' }
 export function intToText(i, m = 0) { return _intToText(i, m, true) }//default minimum zero, or pass custom minimum like 1 or -1
 export function textToInt(s, m = 0) { return _textToInt(s, m, true) }
 function _intToText(i, m, trip) {//true to check conversion in a round trip
-	checkInt(i, m)//check minimum, starting with given number
+	checkIntOld(i, m)//check minimum, starting with given number
 	let s = i+''//convert
 	if (trip) checkSame(i, _textToInt(s, m, false))//check round trip
 	return s
@@ -391,7 +391,7 @@ function _intToText(i, m, trip) {//true to check conversion in a round trip
 function _textToInt(s, m, trip) {
 	let i = parseInt(s, 10)//convert, specify radix of base10
 	if (trip) checkSame(s, _intToText(i, m, false))//check round trip
-	checkInt(i, m)//check minimum, now that we have the number
+	checkIntOld(i, m)//check minimum, now that we have the number
 	return i
 }
 test(() => {
@@ -407,7 +407,7 @@ test(() => {
 	ok(!hasText())
 	ok(!hasText(5))
 	ok(!hasText(''))
-	ok(!hasText(' '))//hasText and checkText want a string that's not blank and not trimmable to blank
+	ok(!hasText(' '))//hasText and checkTextOld want a string that's not blank and not trimmable to blank
 	ok(hasText('a'))
 
 	ok(!hasTextOrBlank())
@@ -452,7 +452,7 @@ test(() => {
 
 //is the time now beyond the given tick count expiration date? 🥛 and check we always get a valid number
 export function isExpired(t) {//false if t is in the future, true if t is in the past, toss if t undefined or zero
-	checkInt(t, 1)
+	checkIntOld(t, 1)
 	return t < Now()
 }
 test(() => {
@@ -526,7 +526,7 @@ export function mulberryData({seed, size}) {
 
 //split a long string of characters into words so it wraps nicely, none longer than max
 export function cutRandomWords(s, min, max) {
-	checkText(s); checkInt(min, 1); checkInt(max, min)
+	checkTextOld(s); checkIntOld(min, 1); checkIntOld(max, min)
 	let words = [], i = 0
 	while (i < s.length) {
 		let remaining = s.length - i
@@ -580,7 +580,7 @@ noop(() => {
 //date for route: t <--> "2002feb2" zone UTC
 
 export function tickToDay(t) {//rounds back to the start of the day t is in
-	checkInt(t)
+	checkIntOld(t)
 	let date = new Date(t)
 	let year = date.getUTCFullYear()//all UTC
 	let month = Time.months.oneToJan[date.getUTCMonth()+1].toLowerCase()//lowercase like "jan"
@@ -588,9 +588,9 @@ export function tickToDay(t) {//rounds back to the start of the day t is in
 	return `${year}${month}${day}`
 }
 export function dayToTick(s) {
-	let year = textToInt(s.slice(0, 4)); checkInt(year, 1970)//start of the Unix epoch
+	let year = textToInt(s.slice(0, 4)); checkIntOld(year, 1970)//start of the Unix epoch
 	let month = Time.months.janToOne[s.slice(4, 7)]; if (!month) toss('data', {s})
-	let day = textToInt(s.slice(7)); checkInt(day, 1); if (day > 31) toss('data', {s})
+	let day = textToInt(s.slice(7)); checkIntOld(day, 1); if (day > 31) toss('data', {s})
 	return Date.UTC(year, month-1, day)//returns a tick count
 }
 test(() => {
@@ -962,7 +962,7 @@ we'll use it to show them their browser tag and user tag
 
 //round down integer i to the nearest whole unit of d
 export function roundDown(i, d) {
-	checkInt(i); checkInt(d, 1)
+	checkIntOld(i); checkIntOld(d, 1)
 	return (Math.floor(i / d)) * d
 }
 test(() => {

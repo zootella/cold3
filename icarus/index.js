@@ -246,7 +246,7 @@ log, addLogSink, logTo,
 sameObject, sameArray,
 enterSimulationMode, isInSimulationMode, ageNow,
 
-checkText, hasText, checkInt, minInt,
+checkTextOld, hasText, checkIntOld, minInt,
 toBoolean, toTextOrBlank,
 intToText, textToInt,
 checkTextOrBlank, hasTextOrBlank,

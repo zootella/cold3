@@ -16,7 +16,7 @@ random32,
 import {//from level0
 Now, sayDate, sayTick, isExpired,
 log, logTo, noop, test, ok, toss,
-checkInt, minInt, hasText, checkText,
+checkIntOld, minInt, hasText, checkTextOld,
 toTextOrBlank,
 parseKeyFile, parseKeyBlock, lookupKey, listAllKeyValues,
 sameIgnoringCase, sameIgnoringTrailingSlash,
@@ -281,7 +281,7 @@ export async function runTestsSticker() {
 export function Key(search) {
 	loadKeys()
 
-	checkText(search)
+	checkTextOld(search)
 	let value = lookupKey(_keys, search)
 	if (!hasText(value)) toss('key not found')//every key lookup must succeed
 	return value
@@ -372,8 +372,8 @@ export function parseCookieValue(value) {
 //just watch out for a replayed envelope, or getting a valid envelope for one think and playing it right away someplace else
 
 export async function sealEnvelope(action, duration, letter) {
-	checkText(action)//action we'll add to letter and seal into envelope
-	checkInt(duration)//duration of milliseconds, we'll set expiration to the date this much time later than now
+	checkTextOld(action)//action we'll add to letter and seal into envelope
+	checkIntOld(duration)//duration of milliseconds, we'll set expiration to the date this much time later than now
 
 	letter.action = action
 	letter.expiration = Now() + duration
@@ -383,7 +383,7 @@ export async function sealEnvelope(action, duration, letter) {
 	return envelope
 }
 export async function openEnvelope(action, envelope, options) {
-	checkText(action)//required matching action; watch out for an attacker submitting a recently created envelope for another purpose!
+	checkTextOld(action)//required matching action; watch out for an attacker submitting a recently created envelope for another purpose!
 	if (!envelope) toss('missing envelope', {action, envelope, options})
 
 	let symmetric = encryptSymmetric(cutAfterLast(Key('envelope, secret'), '_'))
@@ -392,7 +392,7 @@ export async function openEnvelope(action, envelope, options) {
 	//security check 1: letters must have actions, and the action we found in the letter must match what we were given as expected
 	checkTextSame(action, letter.action)
 	//security check 2: letters must have expiration ticks written in them
-	checkInt(letter.expiration, 1)
+	checkIntOld(letter.expiration, 1)
 	//security check 3: unless instructed to skip, toss if the letter has expired
 	if (options?.skipExpirationCheck) {
 		//caller has requested we skip the expiration check; if expiration means the user walked away for more than 20 minutes, we want to instruct them to try again, not blow up the page
@@ -520,7 +520,7 @@ export async function fetchLambda({from, route, action, body = {}}) {//fetch to 
 }
 export async function fetchProvider({url, options}) {//from a worker or lambda, fetch to a third-party REST API
 	checkUrl(url)
-	checkText(options.method)//must explicitly indicate method
+	checkTextOld(options.method)//must explicitly indicate method
 
 	const f = typeof $fetch == 'function' ? $fetch : ofetch//worker has Nuxt's $fetch; lambda uses ofetch directly, same underlying module
 	return await f(url, options)//f is $fetch in worker, ofetch in lambda, and both throw on a non-2XX response code; no timeout unless the provider imposes one
@@ -543,8 +543,8 @@ export function originApex()   { return isCloud() ? `https://${Key('domain, publ
 export function originDomain() { return isCloud() ? Key('domain, public')                    : `localhost:3000` }//just domain
 //serverless framework's default port is 3000, but we customized to 4000; Nuxt has Nitro's default 3000; icarus runs vite on its default 5173
 
-function checkUrl(s) { checkText(s); new URL(s) }//the browser's URL constructor will throw if the given text is not an absolute URL
-function checkRoute(s) { checkText(s); if (!s.startsWith('/')) toss('form', {s}) }//confirm a route that starts with slash like "/hi"
+function checkUrl(s) { checkTextOld(s); new URL(s) }//the browser's URL constructor will throw if the given text is not an absolute URL
+function checkRoute(s) { checkTextOld(s); if (!s.startsWith('/')) toss('form', {s}) }//confirm a route that starts with slash like "/hi"
 
 
 
@@ -1241,7 +1241,7 @@ export function brownieHeld() {//true when this browser is holding a brownie--pr
 function brownieApply({action, envelope}) {//execute a response's command; private like brownieRead above, with fetchWorker its only caller
 	checkAction(action)//validate the command before touching storage, so a protocol mistake stays loud on every platform
 	if (action == 'BrownieSet.') {//store the complete replacement the server sealed
-		checkText(envelope)
+		checkTextOld(envelope)
 		try { if (defined(typeof localStorage)) localStorage.setItem('brownie', envelope) } catch (e) {}//no localStorage off the page; on it, blocked site data throws on any touch and a full quota throws on set--drop the command, and flows at this browser don't survive refresh
 	} else if (action == 'BrownieDelete.') {//nothing in flight anymore
 		try { if (defined(typeof localStorage)) localStorage.removeItem('brownie') } catch (e) {}//the same platform boundary as the set above
@@ -1270,7 +1270,7 @@ export async function sealBrownie({letter, browserHash, arrived}) {//seal a requ
 
 //request code's vocabulary for the letter: find, drop, set, and add notes, always scoped by owner, so one user's flow can never touch a housemate's note
 function brownieCheck(note) {//the tripwires every note write trips, so a malformed note fails on the line that made it, not at the distant seal: a note names its type, a positive integer expiration, and its owner--requiring an owner means ownerless sign-up notes arrive as a deliberate relaxation later, not an accident now
-	checkAction(note.type); checkInt(note.expiration, 1); checkTag(note.userTag)
+	checkAction(note.type); checkIntOld(note.expiration, 1); checkTag(note.userTag)
 }
 export function brownieGet(letter, type, userTag) {//the note of this type owned by this user, or undefined--for singleton types like totp enrollment
 	checkAction(type); checkTag(userTag)
@@ -1553,7 +1553,7 @@ export function addTurnstileHeadScript(head) {
 //used by trusted code in a worker for a nuxt api handler, to validate a turnstile token submitted with form data from an untrusted user
 export async function checkTurnstileToken(token, ip) {
 	if (!useTurnstileHere()) return
-	checkText(token); checkText(ip)
+	checkTextOld(token); checkTextOld(ip)
 
 	//turn this true and deploy to demonstrate turnstile protection
 	if (false) token = 'Extra'+token//add some extra stuff at the start of the token to mess it up
@@ -1735,7 +1735,7 @@ export async function queryGet(table, cells, options) {//cells is like {title1: 
 	checkQueryTitle(table); checkQueryCells(cells)
 	const {database} = await getDatabase()
 	let query = applyQueryCells(database.from(table).select('*'), cells)
-	if (options?.since) { checkInt(options.since); query = query.gte('row_tick', options.since) }//optionally filter by time
+	if (options?.since) { checkIntOld(options.since); query = query.gte('row_tick', options.since) }//optionally filter by time
 	let {data, error} = await query.order('row_tick', {ascending: false})//send it to supabase
 	if (error) toss('supabase', {error})
 	return data
@@ -1746,7 +1746,7 @@ export async function queryGetAny({table, title, cells, since}) {//cells is like
 	cells.forEach(cell => checkQueryCell(title, cell))
 	const {database} = await getDatabase()
 	let query = database.from(table).select('*').in(title, cells)
-	if (since) { checkInt(since); query = query.gte('row_tick', since) }
+	if (since) { checkIntOld(since); query = query.gte('row_tick', since) }
 	let {data, error} = await query.order('row_tick', {ascending: false})
 	if (error) toss('supabase', {error})
 	return data
@@ -1799,7 +1799,7 @@ export async function queryDelete(table, cells) {//cells filters the same way qu
 
 //count how many rows with cell under title were added since the given tick count
 export async function queryCountSince({table, title, cell, since}) {
-	checkQueryTitle(table); checkQueryCell(title, cell); checkInt(since)
+	checkQueryTitle(table); checkQueryCell(title, cell); checkIntOld(since)
 	const {database} = await getDatabase()
 	let {data, count, error} = (await database
 		.from(table)
@@ -1838,7 +1838,7 @@ export async function queryTopEqualGreater({table, title1, cell1, title2, cell2G
 
 //get recent rows since the given tick count where title1 == cell1 and title2's cell is greater than the given integer
 export async function queryTopSinceMatchGreater({table, since, title1, cell1, title2, cell2GreaterThan}) {
-	checkQueryTitle(table); checkInt(since); checkQueryCell(title1, cell1); checkQueryCell(title2, cell2GreaterThan)
+	checkQueryTitle(table); checkIntOld(since); checkQueryCell(title1, cell1); checkQueryCell(title2, cell2GreaterThan)
 	const {database} = await getDatabase()
 	let {data, error} = (await database
 		.from(table)
@@ -1879,7 +1879,7 @@ function checkQueryCells(cells) {//check filter cells for the helpers that take 
 		if (isPlain(cell)) {
 			checkQueryTitle(title)//a path filter names its column the same way every other cell does
 			if (!Object.keys(cell).length) toss('query', {title, cell})//an empty object filters nothing, so a caller passing one is confused
-			for (let [key, value] of Object.entries(cell)) { checkQueryPathKey(key); checkText(value) }//path filters compare the text ->> extracts, never blank, because an absent key is the blank
+			for (let [key, value] of Object.entries(cell)) { checkQueryPathKey(key); checkTextOld(value) }//path filters compare the text ->> extracts, never blank, because an absent key is the blank
 		} else {
 			checkQueryCell(title, cell)
 		}

@@ -3,7 +3,7 @@ import {
 Sticker,
 Now, Time, inSeconds, Limit,
 toss, log,
-checkText, hasTextSame,
+checkTextOld, hasTextSame,
 Tag, checkTag,
 Key, doorLambda,
 sealEnvelope, openEnvelope,
@@ -122,7 +122,7 @@ async function uploadHandleBelow({door, body, action}) {
 	// 🟠 Hash
 	} else if (action == 'UploadHash.') {//page asks us to hash a completed upload; we read from S3, compute hashes, return both cleartext (for page to display) and sealed envelope (for Worker to trust)
 
-		let key = checkText(body.key)
+		let key = checkTextOld(body.key)
 		let tag = checkTag(body.tag)
 
 		//tag's tale 3/4: page sends tag, Lambda verifies it matches key, seals in bucketEnvelope

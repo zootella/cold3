@@ -17,10 +17,10 @@ prefix1, prefix2,
 } from './core.js'
 import {//from level0
 Now, sayDate, sayTick,
-noop, test, ok, toss, checkInt, hasText,
+noop, test, ok, toss, checkIntOld, hasText,
 checkNumerals, takeNumerals,
 log,
-checkText,
+checkTextOld,
 mulberryData,
 commas,
 } from './level0.js'
@@ -431,7 +431,7 @@ add that check to the other checkSomething editions
 
 //a cheat to bundle the validation trio into a v object, when it's from the database, so you don't need to check it
 export function bundleValid({f0, f1, f2}) {
-	checkText(f0); checkText(f1); checkText(f2)//sanity check, even though you don't know what these are or what's valid for them, bundle, at least, needs them all to be something
+	checkTextOld(f0); checkTextOld(f1); checkTextOld(f2)//sanity check, even though you don't know what these are or what's valid for them, bundle, at least, needs them all to be something
 	return {ok: true, f0, f1, f2, bundled: true}//ok true means treat it as valid, but also bundled true indicates didn't pass through a validate function
 }
 //ttd march2025, is this a good idea? you're tried of typing out the three forms everywhere, and v could mean object from validate function
@@ -985,7 +985,7 @@ export function ageDate(rawDate_fromUser, offsetMinutes_fromPage) {//called by s
 function _ageDate(rawDate_fromUser, offsetMinutes_fromPage, now_fromClock) {//separate so tests can simulate now time
 	let date_fromUser = checkDate(rawDate_fromUser)//date has .year .month .day numbers; throws if raw wasn't valid
 
-	checkInt(offsetMinutes_fromPage, zoneMin)
+	checkIntOld(offsetMinutes_fromPage, zoneMin)
 	if (//untrusted because from the page, but make sure it's possible for how time zones work on Earth
 		offsetMinutes_fromPage < zoneMin ||
 		offsetMinutes_fromPage > zoneMax) toss('page offset range', {rawDate_fromUser, date_fromUser, offsetMinutes_fromPage})
@@ -1318,8 +1318,8 @@ function placeRecords({a, a2, index, replace}) {
 	if (!a2) return//it's fine to call this with nothing to add
 
 	if (!(Array.isArray(a) && Array.isArray(a2) && index && index.o && Number.isInteger(index.i))) toss('type')
-	if (a.length)  { checkInt(a[0].tick);  checkTag(a[0].tag)  }//if the first record is ok they likely all are
-	if (a2.length) { checkInt(a2[0].tick); checkTag(a2[0].tag) }
+	if (a.length)  { checkIntOld(a[0].tick);  checkTag(a[0].tag)  }//if the first record is ok they likely all are
+	if (a2.length) { checkIntOld(a2[0].tick); checkTag(a2[0].tag) }
 	//^quick sanity checks; guard against mistakes like a missing parameter or incorrectly dereferenced response object
 
 	for (let r2 of a2) {

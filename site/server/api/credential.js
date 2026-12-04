@@ -97,7 +97,7 @@ async function doorHandleBelow({door, body, action, browserHash}) {
 		if (!user) return {success: false, outcome: 'SignedOut.'}//the page ghosts its controls when signed out, so this answers direct posts and stale panels
 
 		let {address, provider} = body
-		checkText(address); checkText(provider)
+		checkTextOld(address); checkTextOld(provider)
 		let v = validateEmailOrPhone(address)
 		if (!v.ok) toss('form')
 		provider = body.provider.trim().toUpperCase().slice(0, 1)
@@ -219,11 +219,11 @@ async function doorHandleBelow({door, body, action, browserHash}) {
 		// 🟠 email and phone
 		//the user wants to remove an address, proven or still pending; f0 is the normalized form from the list attachState returned
 		} else if (action == 'EmailRemove.') {
-			checkText(body.f0)
+			checkTextOld(body.f0)
 			await credentialOtpRemove({userTag: user.userTag, type: 'Email.', f0: body.f0})//scoped to this user's own rows, so a bad f0 can only delete nothing
 
 		} else if (action == 'PhoneRemove.') {
-			checkText(body.f0)
+			checkTextOld(body.f0)
 			await credentialOtpRemove({userTag: user.userTag, type: 'Phone.', f0: body.f0})
 
 		// 🟠 account

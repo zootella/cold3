@@ -24,7 +24,7 @@ export default defineEventHandler(async (workerEvent) => {
 async function doorHandleBelow({door, body, action, browserHash}) {
 	if (action == 'Get.') {//public lookup of user by route part1; looking upwards are renderStore and profile page components
 		let part1 = body.part1
-		checkText(part1)
+		checkTextOld(part1)
 
 		let user = await credentialNameGet({part1})//lookup the user from their name
 		if (!user) return {success: false, outcome: 'NotFound.'}

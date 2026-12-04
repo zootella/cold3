@@ -19,8 +19,8 @@ random32,
 import {//from level0
 Now, sayDate, sayTick,
 log, logTo, noop, test, ok, toss,
-textToInt, hasText, checkText, checkTextOrBlank,
-checkInt, roundDown,
+textToInt, hasText, checkTextOld, checkTextOrBlank,
+checkIntOld, roundDown,
 isInSimulationMode, ageNow,
 } from './level0.js'
 import {//from level1
@@ -389,7 +389,7 @@ export async function credentialPasswordGet({userTag}) {
 	return false//no current password
 }
 export async function credentialPasswordSet({userTag, hash, cycles}) {
-	checkTag(userTag); checkHash(hash); checkInt(cycles, 1)//the note holds cycles as a real number, so the boundary checks it is one
+	checkTag(userTag); checkHash(hash); checkIntOld(cycles, 1)//the note holds cycles as a real number, so the boundary checks it is one
 	let rows = await queryUpdate('credential_table', {where: {user_tag: userTag, type_text: 'Password.', event_text: 'Proven.'}, set: {hash_text: hash, json: {cycles}}})//change the password she has by editing its row
 	if (!rows.length) await credentialSet({userTag, type: 'Password.', event: 'Proven.', hash, json: {cycles}})//she had none, so this is her first, or her first since a remove
 	await ledgerAdd({action: 'Password.', event: 'Proven.', userTag, json: {cycles}})//the ledger row after the credential row; the cycles ride, the hash never does
@@ -403,7 +403,7 @@ export async function credentialPasswordRemove({userTag}) {
 //sign in with a name and a password: find the name's user, and compare the hash the page computed to the one the password row holds
 //returns {userTag} on a match, or false on any miss; a miss against text shaped like a name writes the Password. Refused. row that shows a run of misses against one name, credential stuffing, with the ip of each try
 export async function credentialPasswordVerify({raw, hash}) {
-	checkText(raw); checkText(hash)//the name as the user typed it, and the hash the page computed from the password with the cycles it fetched first
+	checkTextOld(raw); checkTextOld(hash)//the name as the user typed it, and the hash the page computed from the password with the cycles it fetched first
 	let v = validateName(raw, Limit.name); if (!v.ok) return false//not a name at all, so not anyone's, and nothing worth a row
 	let nameRecord = await credentialNameGet({f0: v.f0})
 	let password = nameRecord ? await credentialPasswordGet({userTag: nameRecord.userTag}) : false
@@ -589,7 +589,7 @@ export async function credentialWalletGet({userTag}) {//list the addresses this 
 }
 
 export async function credentialWalletHolder({f0}) {//which user, if any, has proven they control this address? any spelling accepted
-	checkText(f0)
+	checkTextOld(f0)
 	let v = await validateWallet(f0); if (!v.ok) toss('use', {f0})//callers hold addresses a wallet or our own table handed them, so anything else is a broken caller
 	let rows = await credentialRows({type_text: 'Ethereum.', f0_text: v.f0, event_text: 'Proven.'})//the matching form
 	let row = rows[0]
@@ -600,7 +600,7 @@ export async function credentialWalletHolder({f0}) {//which user, if any, has pr
 //may this user start proving this address right now? returns false to go ahead, or the outcome naming their remedy
 //both steps of the prove flow ask this: step 1 so a doomed attempt never reaches the wallet with a signature request the user can't spend, and step 2 because the answer can change in the minutes they spend signing
 export async function credentialWalletRefusal({userTag, address}) {
-	checkTag(userTag); checkText(address)
+	checkTag(userTag); checkTextOld(address)
 	let holder = await credentialWalletHolder({f0: address})
 	if (holder && holder.userTag != userTag) return 'WalletClaimedElsewhere.'//one address, one holder; the account that has it must remove it before anyone else can prove it
 	let mine = await credentialWalletGet({userTag})//checksummed faces
@@ -613,7 +613,7 @@ export async function credentialWalletRefusal({userTag, address}) {
 //the rules live here beside the write rather than up at the endpoint, so no path can reach the table around them
 //nonce names the challenge that proved it, which becomes the proof; blank for a proof set directly, as the tests do, which inserts one
 export async function credentialWalletSet({userTag, address, nonce = ''}) {
-	checkTag(userTag); checkText(address); checkTagOrBlank(nonce)
+	checkTag(userTag); checkTextOld(address); checkTagOrBlank(nonce)
 	let v = await validateWallet(address); if (!v.ok) toss('use', {address})
 	let forms = {f0: v.f0, f1: v.f1, f2: v.f2}//the address in its three forms, on every ledger row this writes
 	let outcome = await credentialWalletRefusal({userTag, address})
@@ -631,7 +631,7 @@ export async function credentialWalletSet({userTag, address, nonce = ''}) {
 }
 
 export async function credentialWalletRemove({userTag, f0}) {//delete this user's proof of one address, freeing their slot and releasing the address for anyone to prove
-	checkTag(userTag); checkText(f0)
+	checkTag(userTag); checkTextOld(f0)
 	let v = await validateWallet(f0); if (!v.ok) toss('use', {f0})
 	await queryDelete('credential_table', {user_tag: userTag, type_text: 'Ethereum.', f0_text: v.f0})//every row of hers about this address, the proof and any challenge in flight: absence is the answer
 	await ledgerAdd({action: 'Ethereum.', event: 'Removed.', userTag, json: {address: {f0: v.f0, f1: v.f1, f2: v.f2}}})
@@ -664,7 +664,7 @@ again shortly" during an outage instead of being told their good signature is ba
 //wallet prove step 1: the page has connected a wallet and wants to prove the person at this browser controls it
 //returns {outcome} when a rule declines the flow before it starts, or {nonce} to go ahead
 export async function credentialWalletProve1({userTag, address, connector}) {
-	checkTag(userTag); checkText(address); checkAction(connector)
+	checkTag(userTag); checkTextOld(address); checkAction(connector)
 	if (!walletConstants.connectors.includes(connector)) toss('use', {connector})//the page names one of the two connectors it has; anything else is a broken caller
 	let v = await validateWallet(address); if (!v.ok) toss('use', {address})//the page connected a real wallet, so anything else is a broken caller
 
@@ -687,9 +687,9 @@ export async function credentialWalletProve1({userTag, address, connector}) {
 //wallet prove step 2: the page returns the SIWE message it built and the wallet's signature over it
 //returns {ok: true} once the proof is saved, or {ok: false, outcome} for a sad path the page can act on
 export async function credentialWalletProve2({userTag, address, message, signature}) {
-	checkTag(userTag); checkText(address)
-	checkText(message)//the SIWE-formatted message the page constructed and signed
-	checkText(signature)//0x followed by 130 or 132 base16 characters
+	checkTag(userTag); checkTextOld(address)
+	checkTextOld(message)//the SIWE-formatted message the page constructed and signed
+	checkTextOld(signature)//0x followed by 130 or 132 base16 characters
 	let v = await validateWallet(address); if (!v.ok) toss('use', {address})//the endpoint hands us the checksummed face; the rows hold the lowercase f0
 	let forms = {f0: v.f0, f1: v.f1, f2: v.f2}//the address in its three forms, on every ledger row this writes
 	let refuse = async (outcome) => { await ledgerAdd({action: 'Ethereum.', event: 'Refused.', userTag, json: {address: forms, outcome}}); return {ok: false, outcome} }//a refusal touches no table, writes its ledger row, and answers the caller; a bad signature or a nonce we never issued is somebody pushing on the flow, the third kind of record
@@ -819,7 +819,7 @@ ui will let user change their account with a provider by removing an old one and
 caller is expected to have run credentialOauthParse on the proof and pass the resulting fields here; this function is dumb storage and does no provider-specific parsing of its own
 */
 export async function credentialOauthSet({userTag, provider, proof, identifier, handle, name, email}) {
-	checkTag(userTag); checkAction(provider); checkText(identifier)
+	checkTag(userTag); checkAction(provider); checkTextOld(identifier)
 	let json = {identifier, handle: handle ?? undefined, name: name ?? undefined, email: email ? {f0: email.f0, f1: email.f1, f2: email.f2} : undefined, proof}//what the ledger row carries: the facts the credential row keeps, the email when the provider gave one, and the whole proof; ?? undefined turns a null into an absent key
 	let refuse = async (outcome) => {//a refusal ends the flow: the challenge goes, the ledger row says why, and the caller hears the outcome
 		await queryDelete('credential_table', {user_tag: userTag, type_text: 'Oauth.', event_text: 'Challenged.', json: {provider}})
@@ -889,7 +889,7 @@ v throughout is the result of validateEmailOrPhone, carrying the three forms and
 */
 
 export async function credentialOtpHolder({type, f0}) {//which user, if any, has proven they control this address?
-	checkText(type); checkText(f0)
+	checkTextOld(type); checkTextOld(f0)
 	let rows = await credentialRows({type_text: type, f0_text: f0, event_text: 'Proven.'})
 	let row = rows[0]
 	if (row) return {userTag: row.user_tag}
@@ -941,7 +941,7 @@ export async function credentialOtpGet({userTag, type}) {
 }
 
 export async function credentialOtpRemove({userTag, type, f0}) {//delete every row about this address, the proof and any challenge in flight
-	checkTag(userTag); checkText(f0)
+	checkTag(userTag); checkTextOld(f0)
 	await queryDelete('credential_table', {user_tag: userTag, type_text: type, f0_text: f0})
 	await ledgerAdd({action: type, event: 'Removed.', userTag, json: {address: {f0}}})//one row for the remove, whatever it deleted, with the one form remove is given; the rows it ended are the ones above it about this address
 }
@@ -992,9 +992,9 @@ export async function credentialNameGet({//returns false not found, or {userTag,
 	let row, rows
 	if (given(userTag)) { checkTag(userTag)
 		rows = await credentialRows({user_tag: userTag, type_text: 'Name.', event_text: 'Proven.'})
-	} else if (given(f0)) { checkText(f0)
+	} else if (given(f0)) { checkTextOld(f0)
 		rows = await credentialRows({type_text: 'Name.', f0_text: f0, event_text: 'Proven.'})
-	} else if (given(f2)) { checkText(f2)
+	} else if (given(f2)) { checkTextOld(f2)
 		rows = await credentialRows({type_text: 'Name.', f2_text: f2, event_text: 'Proven.'})
 	} else if (given(part1)) {
 		let v = validateName(part1); if (!v.ok) return false
@@ -1103,7 +1103,7 @@ test(() => {
 export async function credentialRows(cells) { return await queryGet('credential_table', cells) }
 
 export async function credentialSet({userTag, type, event, f0 = '', f1 = '', f2 = '', hash = '', json = {}}) {
-	checkTag(userTag); checkText(type); checkEvent(event)//these three are required, everything else is optional; event is a tag like 'Proven.'
+	checkTag(userTag); checkTextOld(type); checkEvent(event)//these three are required, everything else is optional; event is a tag like 'Proven.'
 	checkTextOrBlank(f0); checkTextOrBlank(f1); checkTextOrBlank(f2)
 	checkHashOrBlank(hash)//the row's one meaningful hash, or blank; json is guarded below by level2's isPlain check on the cell
 	await queryAddRow({table: 'credential_table', row: {
@@ -1163,9 +1163,9 @@ ALTER TABLE delay_table ENABLE ROW LEVEL SECURITY;
 `)
 
 export async function recordDelay({task, d1, d2, d3, d4, d5, origin, browserHash, userTag, ipText}) {
-	checkText(task)
-	checkInt(d1, -1); checkInt(d2, -1); checkInt(d3, -1); checkInt(d4, -1); checkInt(d5, -1)
-	checkText(origin); checkHash(browserHash); checkTagOrBlank(userTag); checkTextOrBlank(ipText);
+	checkTextOld(task)
+	checkIntOld(d1, -1); checkIntOld(d2, -1); checkIntOld(d3, -1); checkIntOld(d4, -1); checkIntOld(d5, -1)
+	checkTextOld(origin); checkHash(browserHash); checkTagOrBlank(userTag); checkTextOrBlank(ipText);
 	await queryAddRow({table: 'delay_table', row: {
 		task_text: task,
 		d1, d2, d3, d4, d5,
@@ -1331,7 +1331,7 @@ function _ledgerRow(e, now) {//check one record and shape it as a ledger_table r
 		browser = door.browser,//the browser's account of itself, the door's agent string unless the record extends it, as a hit does with what the page said about its graphics
 	} = e
 	checkAction(action); checkActionOrBlank(event); checkActionOrBlank(provider); checkHash(browserHash)
-	checkTagOrBlank(userTag); checkHashOrBlank(hash); checkTagOrBlank(tag); checkInt(duration, -1); checkPlain(json); checkPlain(browser)
+	checkTagOrBlank(userTag); checkHashOrBlank(hash); checkTagOrBlank(tag); checkIntOld(duration, -1); checkPlain(json); checkPlain(browser)
 	checkTag(door.tag); checkTextOrBlank(door.ip); checkTextOrBlank(door.origin); checkPlain(door.geography); checkPlain(door.browser)//what the ledger requires of the door above it, beyond the browser hash checked above: every door mints a tag, a worker door has all four of the rest, a lambda door has none of them, and a test door is whatever the test made
 	return {
 		row_tick: now,
@@ -1450,7 +1450,7 @@ export async function settingReadInt(name, defaultValue) {
 }
 export async function settingRead(name, defaultValue) {
 	let defaultValueText = defaultValue+''
-	checkText(name); checkTextOrBlank(defaultValueText)
+	checkTextOld(name); checkTextOrBlank(defaultValueText)
 	let rows = await queryGet('settings_table', {setting_name_text: name})
 	let row = rows[0]//unique index guarantees 0 or 1 visible rows per setting name
 	if (!row) {
@@ -1462,7 +1462,7 @@ export async function settingRead(name, defaultValue) {
 
 export async function settingWrite(name, value) {//no ledger row: settings_table holds the demo counter and nothing about a user
 	let valueText = value+''
-	checkText(name); checkTextOrBlank(valueText)
+	checkTextOld(name); checkTextOrBlank(valueText)
 	let rows = await queryUpdate('settings_table', {where: {setting_name_text: name}, set: {setting_value_text: valueText}})//edit the setting's row in place
 	if (!rows.length) await queryAddRow({table: 'settings_table', row: {setting_name_text: name, setting_value_text: valueText}})//no row of that name yet, so create one with the given name and value
 }
@@ -1475,23 +1475,23 @@ export async function settingWrite(name, value) {//no ledger row: settings_table
 //                                            
 
 export async function trailRecent(message) {
-	checkText(message)
+	checkTextOld(message)
 	let hash = await hashText(message)
 	let row = await queryTop({table: 'trail_table', title: 'hash', cell: hash})
 	return row ? row.row_tick : 0
 }
 export async function trailCount(message, horizon) {
-	checkText(message); checkInt(horizon, 1)
+	checkTextOld(message); checkIntOld(horizon, 1)
 	let hash = await hashText(message)
 	return await queryCountSince({table: 'trail_table', title: 'hash', cell: hash, since: Now() - horizon})
 }
 export async function trailGet(message, horizon) {
-	checkText(message); checkInt(horizon, 1)
+	checkTextOld(message); checkIntOld(horizon, 1)
 	let hash = await hashText(message)
 	return await queryGet('trail_table', {hash}, {since: Now() - horizon})
 }
 export async function trailGetAny(messages, horizon) {//messages like [message1, message2, ...]
-	messages.forEach(checkText); checkInt(horizon, 1)
+	messages.forEach(checkTextOld); checkIntOld(horizon, 1)
 	let hashes = await Promise.all(messages.map(hashText))
 	return await queryGetAny({table: 'trail_table', title: 'hash', cells: hashes, since: Now() - horizon})
 }
@@ -1504,7 +1504,7 @@ export async function trailAddMany(a) {//use like trailAddMany([{message: messag
 			expiration = 0,//a tick when we could delete this row, or 0 for keep forever
 			json = {},//an object where you can keep additional details, and unlike parts of the message, get them back
 		} = e
-		checkText(message); checkInt(expiration); checkPlain(json)
+		checkTextOld(message); checkIntOld(expiration); checkPlain(json)
 		return {row_tick: now, hash: await hashText(message), expiration, json}
 	}))
 	await queryAddRows({table: 'trail_table', rows})
