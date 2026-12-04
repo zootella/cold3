@@ -11,10 +11,8 @@ toBoolean, toStringOrBlank,
 check,
 checkString, isString, checkText, isText,
 checkInt, isInt, checkInt0, isInt0, checkInt1, isInt1,
-checkIntOld, minInt,
 intToText, textToInt, commas,
-checkTextOld, hasText, checkTextSame, hasTextSame,
-hasTextOrBlank, checkTextOrBlank,
+checkTextSame, hasTextSame,
 makePlain, makeObject, makeText,
 safefill, deindent,
 
@@ -130,7 +128,7 @@ async function sendMessageAmazonEmail(task) {
 	const {SESClient, SendEmailCommand} = ses
 	let client = new SESClient({region: Key('amazon region, public')})
 	task.response = await client.send(new SendEmailCommand(task.request))//the aws sdk sets no request timeout, so a quiet provider waits for the lambda's own limit, and nothing runs after that
-	if (task.response.MessageId) task.success = true//plain truthiness, not isText: the id is amazon's, and we only note that one came back
+	if (task.response.MessageId) task.success = true
 }
 async function sendMessageTwilioEmail(task) {
 	task.request = {
@@ -148,7 +146,7 @@ async function sendMessageTwilioEmail(task) {
 	if (
 		task.response.length &&
 		task.response[0].statusCode == 202 &&
-		headerGetOne(task.response[0].headers, 'x-message-id')) task.success = true//truthiness again, as an id that came back is all we ask
+		headerGetOne(task.response[0].headers, 'x-message-id')) task.success = true
 }
 async function sendMessageAmazonPhone(task) {
 	task.request = {
@@ -159,7 +157,7 @@ async function sendMessageAmazonPhone(task) {
 	const {SNSClient, PublishCommand} = sns
 	let client = new SNSClient({region: Key('amazon region, public')})
 	task.response = await client.send(new PublishCommand(task.request))
-	if (task.response.MessageId) task.success = true//truthiness again, as an id that came back is all we ask
+	if (task.response.MessageId) task.success = true
 }
 async function sendMessageTwilioPhone(task) {
 	task.request = {
@@ -170,7 +168,7 @@ async function sendMessageTwilioPhone(task) {
 	const {twilio} = await twilioDynamicImport()
 	let client = twilio(Key('twilio sid, secret'), Key('twilio auth, secret'))
 	task.response = await client.messages.create(task.request)
-	if (task.response.sid) task.success = true//truthiness again, as an id that came back is all we ask
+	if (task.response.sid) task.success = true
 }
 /*
 A note on fetch, exceptions, catch and throw, JSON parsing and stringification, and controlling what we can.

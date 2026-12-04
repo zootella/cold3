@@ -3,7 +3,7 @@ import {
 Sticker,
 Now, Time, inSeconds, Limit,
 toss, log,
-checkTextOld, checkText, hasTextSame,
+checkText, hasTextSame,
 Tag, checkTag,
 Key, doorLambda,
 sealEnvelope, openEnvelope,

@@ -6,7 +6,7 @@ import {
 Data, Tag, Time, defined, hashText, hashObject, makeObject, makeText, random32, totpGenerate, totpConstants,
 } from './core.js'
 import {
-Now, ageNow, enterSimulationMode, isExpired, isInSimulationMode, ok, runTests, hasText, isText,
+Now, ageNow, enterSimulationMode, isExpired, isInSimulationMode, ok, runTests, isText,
 } from './level0.js'
 import {
 Limit, validateEmail, validateEmailOrPhone, pgliteDynamicImport,

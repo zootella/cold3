@@ -265,10 +265,43 @@ test(() => {
 	ok(checkString('') === '')//passes the value through, here a blank one, which is falsy and still correct
 })
 
-export function checkText(s) { if (!isText(s)) toss('type', {s}); return s }
-export function isText(s) { return typeof s == 'string' && s != '' && s.trim() == s }//a string that isn't blank, with no whitespace at either end for trim() to take off
-test(() => {
-	ok(isText('a'))
+/*************************************************************************/
+/*                                                                       */
+/*                                  (`-.                                 */
+/*                                   \  `                                */
+/*      /)         ,   '--.           \    `                             */
+/*     //     , '          \/          \   `   `                         */
+/*    //    ,'              ./         /\    \>- `   ,----------.        */
+/*   ( \  ,'    .-.-._        /      ,' /\    \   . `            `.      */
+/*    \ \'     /.--. .)       ./   ,'  /  \     .      `           `.    */
+/*     \     -{/    \ .)        / /   / ,' \       `     `-----.     \   */
+/*     <\      )     ).:)       ./   /,' ,' \        `.  /\)    `.    \  */
+/*      >^,  //     /..:)       /   //--'    \         `(         )    ) */
+/*       | ,'/     /. .:)      /   (/         \          \       /    /  */
+/*       ( |(_    (...::)     (                \       .-.\     /   ,'   */
+/*       (O| /     \:.::)                      /\    ,'   \)   /  ,'     */
+/*        \|/      /`.:::)                   ,/  \  /         (  /       */
+/*                /  /`,.:)                ,'/    )/           \ \       */
+/*              ,' ,'.'  `:>-._._________,<;'    (/            (,'       */
+/*            ,'  /  |     `^-^--^--^-^-^-'                              */
+/*  .--------'   /   |                                                   */
+/* (       .----'    |   *************************************************/
+/*  \ <`.  \         |   */
+/*   \ \ `. \        |   */  // Make sure s is text: a string that isn't blank,
+/*    \ \  `.`.      |   */  // with no whitespace at the start or the end
+/*     \ \   `.`.    |   */  export function checkText(s) {
+/*      \ \    `.`.  |   */    if (!isText(s)) toss('type', {s})
+/*       \ \     `.`.|   */    return s//pass the text through
+/*        \ \      `.`.  */  }
+/*         \ \     ,^-'  */  export function isText(s) {
+/*          \ \    |     */    return (
+/*           `.`.  |     */      typeof s == 'string' &&
+/*              .`.|     */      s != '' &&
+/*               `._>    */      s.trim() == s
+/*                       */    )
+/*       g o o d w i n   */  }
+/*                       */  test(() => {
+/*************************/    ok(isText('a'))
 	ok(isText('a b'))//whitespace inside is part of the text
 	ok(isText('a  b\tc\nd'))//of any kind and amount
 
@@ -297,6 +330,15 @@ export function isInt(i)  { return Number.isSafeInteger(i)           }//a whole 
 export function isInt0(i) { return Number.isSafeInteger(i) && i >= 0 }//zero or more, like a count, a size, or a tick
 export function isInt1(i) { return Number.isSafeInteger(i) && i >= 1 }//one or more, like a quantity, or the tick of something that happened
 test(() => {
+	/*
+	JavaScript has no integer type. Every count, tick, and index we keep is a 64 bit float that lands on a whole number, so 5 and 5.0 are the same value. BigInt is a separate type that will not mix with arithmetic, so these checks turn it away rather than treating it as a way to hold a count.
+
+	A value arriving in isInt() may be a fraction like 2.5, or written in scientific notation like 5e-7. It may be NaN, which is not equal to itself and makes every comparison against it false. It may be Infinity or -Infinity, or -0, which equals zero and prints without its sign. It may also not be a number at all while behaving like one: "5" compares as five but concatenates instead of adding, null compares as zero, true compares as one, an object with a valueOf method converts on contact, and a BigInt throws if you add it to a number.
+
+	isInt() uses Number.isSafeInteger to turn all of that away. It requires a real number, whole, within plus or minus (2^53)-1, which is 9,007,199,254,740,991. The range matters because past it, floating point values stop holding every whole number: the literal 9007199254740993 is already 9007199254740992 before any code runs.
+
+	A PostgreSQL BIGINT reaches (2^63)-1, much further, so JavaScript sets the limit here. Inside the range a whole number has one exact decimal form, so it makes the trip to text, into the database, and back without changing.
+	*/
 	ok(isInt(-5) && !isInt0(-5) && !isInt1(-5))//each range starts where its name says
 	ok(isInt(0)  &&  isInt0(0)  && !isInt1(0))
 	ok(isInt(1)  &&  isInt0(1)  &&  isInt1(1))
@@ -311,10 +353,10 @@ test(() => {
 	none(5n)//a BigInt, a separate type that throws when mixed into arithmetic
 	none(NaN)
 	none(Infinity)
-	none(Number.MAX_SAFE_INTEGER + 1)//one past the largest whole number javascript holds exactly
+	none(Number.MAX_SAFE_INTEGER + 1)//one past the largest javascript still holds exactly, where it starts rounding without saying so
 
 	ok(isInt(Number.MAX_SAFE_INTEGER) && isInt(Number.MIN_SAFE_INTEGER))//the range runs this far each way
-	ok(isInt0(-0))//negative zero equals zero, so it's zero or more
+	ok(isInt0(-0))//negative zero is a distinct value that equals zero, prints as "0", and reaches a BIGINT column as plain zero
 
 	ok(checkInt(-7) == -7)//each passes the value through
 	ok(checkInt0(0) === 0)//including zero, which is falsy and still correct
@@ -344,98 +386,6 @@ test(() => {
 	check({Text: ['a'], Int0: [0]})//and check() itself returns quietly when everything is right
 })
 
-/*************************************************************************/
-/*                                                                       */
-/*                                  (`-.                                 */
-/*                                   \  `                                */
-/*      /)         ,   '--.           \    `                             */
-/*     //     , '          \/          \   `   `                         */
-/*    //    ,'              ./         /\    \>- `   ,----------.        */
-/*   ( \  ,'    .-.-._        /      ,' /\    \   . `            `.      */
-/*    \ \'     /.--. .)       ./   ,'  /  \     .      `           `.    */
-/*     \     -{/    \ .)        / /   / ,' \       `     `-----.     \   */
-/*     <\      )     ).:)       ./   /,' ,' \        `.  /\)    `.    \  */
-/*      >^,  //     /..:)       /   //--'    \         `(         )    ) */
-/*       | ,'/     /. .:)      /   (/         \          \       /    /  */
-/*       ( |(_    (...::)     (                \       .-.\     /   ,'   */
-/*       (O| /     \:.::)                      /\    ,'   \)   /  ,'     */
-/*        \|/      /`.:::)                   ,/  \  /         (  /       */
-/*                /  /`,.:)                ,'/    )/           \ \       */
-/*              ,' ,'.'  `:>-._._________,<;'    (/            (,'       */
-/*            ,'  /  |     `^-^--^--^-^-^-'                              */
-/*  .--------'   /   |                                                   */
-/* (       .----'    |   *************************************************/
-/*  \ <`.  \         |   */
-/*   \ \ `. \        |   */  // Make sure s is a string that has some text,
-/*    \ \  `.`.      |   */  // meaning it's not blank, and not just space
-/*     \ \   `.`.    |   */  export function checkTextOld(s) {
-/*      \ \    `.`.  |   */    if (!hasText(s)) toss('type', {s})
-/*       \ \     `.`.|   */    return s//pass the text through
-/*        \ \      `.`.  */  }
-/*         \ \     ,^-'  */  export function hasText(s) {
-/*          \ \    |     */    return (
-/*           `.`.  |     */      typeof s == 'string' &&
-/*              .`.|     */      s.length &&
-/*               `._>    */      s.trim() != ''
-/*                       */    )
-/*       g o o d w i n   */  }
-/*                       */  test(() => {
-/*************************/    ok(hasText('a'))
-
-	ok(!hasText())//nothing
-	ok(!hasText(''))//empty string
-	ok(!hasText(' '))//just spaces
-	ok(!hasText(7))//non-string
-	ok(!hasText('\t\r\n'))//nonprinting characters
-})
-
-export function checkIntOld(i, m) { if (!minInt(i, m)) toss('bounds', {i, m}) }
-export function minInt(i, m = 0) {//is i a whole number javascript holds exactly, at or above the minimum m, which defaults to zero because counts and ticks only go negative when a caller asks
-	return Number.isSafeInteger(i) && Number.isSafeInteger(m) && i >= m//check m too, so a malformed minimum fails here rather than quietly turning away every value it meets
-}
-test(() => {
-	/*
-	JavaScript has no integer type. Every count, tick, and index we keep is a 64 bit float that lands on a whole number, so 5 and 5.0 are the same value. BigInt is a separate type that will not mix with arithmetic, so this check turns it away rather than treating it as a way to hold a count.
-
-	A value arriving in minInt() may be a fraction like 2.5, or written in scientific notation like 5e-7. It may be NaN, which is not equal to itself and makes every comparison against it false, so a NaN minimum would reject every value forever. It may be Infinity or -Infinity, or -0, which equals zero and prints without its sign. It may also not be a number at all while behaving like one: "5" compares as five but concatenates instead of adding, null compares as zero, true compares as one, an object with a valueOf method converts on contact, and a BigInt throws if you add it to a number.
-
-	minInt() uses Number.isSafeInteger to turn all of that away. It requires a real number, whole, within plus or minus (2^53)-1, which is 9,007,199,254,740,991. The range matters because past it, floating point values stop holding every whole number: the literal 9007199254740993 is already 9007199254740992 before any code runs.
-
-	A PostgreSQL BIGINT reaches (2^63)-1, much further, so JavaScript sets the limit here. Inside the range a whole number has one exact decimal form, so it makes the trip to text, into the database, and back without changing.
-	*/
-	ok(minInt(0))//these are fine integers
-	ok(minInt(7))
-
-	ok(!minInt(-5))//negative
-	ok(!minInt(3.14))//fractional
-	ok(!minInt('potato'))//not even a number
-	ok(!minInt(NaN))//that thing
-	ok(!minInt(Infinity))//nor that one
-	ok(!minInt(null))//nothing at all
-	ok(!minInt())
-
-	ok(minInt(Number.MAX_SAFE_INTEGER))//the largest javascript still holds exactly
-	ok(!minInt(Number.MAX_SAFE_INTEGER + 1))//one past it, where javascript starts rounding without saying so
-	ok(!minInt(-1e18, -1e19))//and going the other way, a minimum below the safe range still doesn't admit a value from outside it
-
-	ok(minInt(0, 0))//confirming common minimums
-	ok(minInt(1, 0))
-	ok(minInt(1, 1))
-	ok(minInt(10, 5))
-
-	ok(!minInt(0, 1))//doesn't reach the minimum
-	ok(!minInt(3, 5))
-
-	ok(minInt(-1, -1))//a negative minimum lets negative values through, for a count where -1 means something other than none
-	ok(minInt(0, -1))
-	ok(!minInt(-2, -1))//but only down as far as the minimum given
-
-	ok(minInt(-0))//negative zero is a distinct value that equals zero, prints as "0", and reaches a BIGINT column as plain zero
-	ok(!minInt(5, NaN))//a minimum that isn't a number fails here, rather than quietly turning away every value it meets
-	ok(!minInt(5, 2.5))
-	ok(!minInt(5, '3'))//and a minimum that would have quietly coerced its way to an answer
-})
-
 //use when you don't just need if truthy, you really need the type boolean
 export function toBoolean(r) { return r ? true : false }
 //use like toStringOrBlank(something?.deeper?.maybe) to get the string there or blank--always returns a string!
@@ -459,23 +409,6 @@ test(() => {
 	ok(textToInt('-1', -1) == -1)
 	ok(textToInt('0') == 0)
 	ok(textToInt('1') == 1)
-})
-
-export function checkTextOrBlank(s) { if (!hasTextOrBlank(s)) toss('type', {s}) }
-export function hasTextOrBlank(s) { return isString(s) }
-test(() => {
-
-	ok(!hasText())
-	ok(!hasText(5))
-	ok(!hasText(''))
-	ok(!hasText(' '))//hasText and checkTextOld want a string that's not blank and not trimmable to blank
-	ok(hasText('a'))
-
-	ok(!hasTextOrBlank())
-	ok(!hasTextOrBlank(5))
-	ok(hasTextOrBlank(''))//hasTextOrBlank requires a string, but blank is ok
-	ok(hasTextOrBlank(' '))
-	ok(hasTextOrBlank('a'))
 })
 
 export function checkNumerals(s, length) {//s must be one or many numerals, optional required length

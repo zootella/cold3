@@ -3,7 +3,7 @@ import {//from level0
 noop, test, ok, bad,
 Now, sayTick,
 toss, log, commas,
-checkIntOld, checkInt0, checkInt1, checkTextOld, checkText, hasText, isText, checkTextOrBlank, checkString, isNumerals, textToInt,
+checkInt0, checkInt1, checkText, isText, checkString, isNumerals, textToInt,
 mulberryData,
 checkNumerals,
 _customErrorKeys,
@@ -2395,7 +2395,7 @@ function squareSafe1(c) {
 	return squareSet1.has(c)//very fast lookup
 }
 function squareSafe2(s) {
-	if (typeof s != 'string') toss('data', {s})//instead of checkTextOld, which doesn't allow blank
+	if (typeof s != 'string') toss('data', {s})//instead of checkText, which doesn't allow blank
 	if (!squareSet2) squareSet2 = new Set(squareAlphabet2)
 	for (let i = 0; i < s.length; i++) {//olde fashioned loop is faster because no es6 iterator
 		if (!squareSet2.has(s[i])) toss('data', {s, i})
@@ -2602,7 +2602,7 @@ test(() => {
 	ok(look20Primitive(5).type == 'number')
 	ok(look20Primitive(5n).type == 'bigint')
 	ok(look20Primitive('').type == 'string')
-	ok(look20Primitive(checkTextOld).type == 'function')
+	ok(look20Primitive(checkText).type == 'function')
 })
 function look30Instance(q) {
 	if      (q instanceof RegExp)    return {type: 'RegExp'}//after those, we have to use instanceof
@@ -2889,7 +2889,7 @@ function _plainValue(v, seen) {//is v plain data that survives stringification u
 	if (v === null) return true
 	let t = typeof v
 	if (t == 'string' || t == 'boolean') return true
-	if (t == 'number') return Number.isFinite(v)//NaN and Infinity have no json form and would print as null, a silent type change, so they're refused; any finite number prints and parses back to exactly the value held, including a whole number past 2^53 that javascript rounded when it first read it--whether a number is usable as an exact integer is minInt's question, asked where code reads it
+	if (t == 'number') return Number.isFinite(v)//NaN and Infinity have no json form and would print as null, a silent type change, so they're refused; any finite number prints and parses back to exactly the value held, including a whole number past 2^53 that javascript rounded when it first read it--whether a number is usable as an exact integer is isInt's question, asked where code reads it
 	if (t == 'object') {
 		if (seen.has(v)) return false//a circular reference would print as a marker, not data
 		seen.add(v)
@@ -2923,7 +2923,7 @@ test(() => {//what a plain object holds: strings, finite numbers, booleans, null
 	ok(isPlain({country: 'US', city: 'Akron', ok: true, ratio: 1.5, n: -7, missing: null}))//every plain kind of value
 	ok(isPlain({nested: {list: [1, 'two', {three: 3}]}}))//nesting and arrays ride inside
 	ok(isPlain({absent: undefined}))//an undefined property is dropped by print, the same meaning as leaving the key out
-	ok(isPlain({n: 9007199254740992}))//a whole number past 2^53, like an identifier a third party sent as a number, which javascript rounded when it read it; it stores exactly as held, and minInt refuses it at the moment code reads a number to use it as an integer
+	ok(isPlain({n: 9007199254740992}))//a whole number past 2^53, like an identifier a third party sent as a number, which javascript rounded when it read it; it stores exactly as held, and isInt refuses it at the moment code reads a number to use it as an integer
 })
 test(() => {//what it refuses: everything a trip through stringification would quietly change
 	ok(!isPlain())//nothing isn't an object

@@ -15,7 +15,7 @@ random32,
 import {//from level0
 Now, sayDate, sayTick, isExpired,
 log, logTo, noop, test, ok, toss,
-checkIntOld, checkInt0, checkInt1, minInt, isInt, isInt1, hasText, checkTextOld, isText, checkText, checkString,
+checkInt0, checkInt1, isInt, isInt1, isText, checkText, checkString,
 toStringOrBlank,
 parseKeyFile, parseKeyBlock, lookupKey, listAllKeyValues,
 sameIgnoringCase, sameIgnoringTrailingSlash,
@@ -310,7 +310,7 @@ export async function decryptKeys(sender, sources) {
 	let key
 	for (let source of sources) {
 		let v = source.environment?.ACCESS_K10_SECRET
-		if (v) key = v//save a found value as the key; plain truthiness, not isText, as a hand-set secret is ours to find, not to judge; it's fine that multiple hits overwrite
+		if (v) key = v//save a found value as the key; it's fine that multiple hits overwrite
 	}
 	if (!key) toss(`key not found by ${sender} in ${sources.length} sources`)
 
@@ -479,7 +479,7 @@ fetchProvider is deliberately minimal — doesn't default a method, doesn't make
 			headers: {},
 			body: makePlain(body),
 		}})
-		if (task.response.success && task.response.id) task.success = true//plain truthiness, not isText: the id is the provider's, and we only note that one came back
+		if (task.response.success && task.response.id) task.success = true
 	} catch (e) { task.error = e }
 	task.duration = Now() - t
 	return task
@@ -1248,7 +1248,7 @@ function brownieApply({action, envelope}) {//execute a response's command; priva
 }
 
 export async function openBrownie({envelope, browserHash}) {//open an arriving brownie envelope into its letter of notes, or false when none arrived--the pair to sealBrownie below
-	if (!envelope) return false//no brownie sent, the common case; no letter, and the response will say nothing; plain truthiness, as anything else that arrived is for the open below to judge
+	if (!envelope) return false//no brownie sent, the common case; no letter, and the response will say nothing
 	let letter
 	try {
 		letter = await openEnvelope('Brownie.', envelope, {skipExpirationCheck: true})//decrypting proves the letter is authentic, stayed secret, and wasn't tampered with; the note expirations checked below are what govern the contents
@@ -1569,7 +1569,7 @@ export async function checkTurnstileToken(token, ip) {
 		task.response = await fetchProvider({url: Key('turnstile url, public'), options: {method: 'POST', body}})
 
 	} catch (e) { task.error = e }
-	if (!task.response?.success || !task.response?.hostname) {//plain truthiness, not isText: the answer is cloudflare's, and we only note it names a hostname
+	if (!task.response?.success || !task.response?.hostname) {
 		logAudit('turnstile', {token, ip, task})//for third party messaging APIs, we audit success and failure; here just failure
 		toss('turnstile challenge failed', {token, ip, task})
 	}

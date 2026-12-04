@@ -17,10 +17,10 @@ prefix1, prefix2,
 } from './core.js'
 import {//from level0
 Now, sayDate, sayTick,
-noop, test, ok, toss, checkIntOld, checkInt, checkInt0, hasText, isText,
+noop, test, ok, toss, checkInt, checkInt0, isText,
 checkNumerals, takeNumerals,
 log,
-checkTextOld, checkText,
+checkText,
 mulberryData,
 commas,
 } from './level0.js'

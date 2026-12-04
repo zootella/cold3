@@ -18,8 +18,8 @@ random32,
 import {//from level0
 Now, sayDate, sayTick,
 log, logTo, noop, test, ok, toss,
-textToInt, hasText, isText, checkTextOld, checkText, checkTextOrBlank, checkString, isString,
-checkIntOld, checkInt, checkInt0, checkInt1, roundDown,
+textToInt, isText, checkText, checkString, isString,
+checkInt, checkInt0, checkInt1, roundDown,
 isInSimulationMode, ageNow,
 } from './level0.js'
 import {//from level1
