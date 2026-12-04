@@ -16,7 +16,7 @@ random32,
 import {//from level0
 Now, sayDate, sayTick, isExpired,
 log, logTo, noop, test, ok, toss,
-checkIntOld, minInt, hasText, checkTextOld,
+checkIntOld, checkInt0, checkInt1, minInt, isInt1, hasText, checkTextOld,
 toTextOrBlank,
 parseKeyFile, parseKeyBlock, lookupKey, listAllKeyValues,
 sameIgnoringCase, sameIgnoringTrailingSlash,
@@ -373,7 +373,7 @@ export function parseCookieValue(value) {
 
 export async function sealEnvelope(action, duration, letter) {
 	checkTextOld(action)//action we'll add to letter and seal into envelope
-	checkIntOld(duration)//duration of milliseconds, we'll set expiration to the date this much time later than now
+	checkInt0(duration)//duration of milliseconds, we'll set expiration to the date this much time later than now
 
 	letter.action = action
 	letter.expiration = Now() + duration
@@ -392,7 +392,7 @@ export async function openEnvelope(action, envelope, options) {
 	//security check 1: letters must have actions, and the action we found in the letter must match what we were given as expected
 	checkTextSame(action, letter.action)
 	//security check 2: letters must have expiration ticks written in them
-	checkIntOld(letter.expiration, 1)
+	checkInt1(letter.expiration)
 	//security check 3: unless instructed to skip, toss if the letter has expired
 	if (options?.skipExpirationCheck) {
 		//caller has requested we skip the expiration check; if expiration means the user walked away for more than 20 minutes, we want to instruct them to try again, not blow up the page
@@ -1255,7 +1255,7 @@ export async function openBrownie({envelope, browserHash}) {//open an arriving b
 		letter = await openEnvelope('Brownie.', envelope, {skipExpirationCheck: true})//decrypting proves the letter is authentic, stayed secret, and wasn't tampered with; the note expirations checked below are what govern the contents
 	} catch (e) { letter = {} }//an envelope that won't open--corruption, tampering, or sealed by an older shape of our own protocol; arrive empty, which the response turns into BrownieDelete., cleaning this browser up in one request
 	if (!(hasText(letter.browserHash) && hasTextSame(letter.browserHash, browserHash))) letter.notes = []//wipe the notes unless the sealed browserHash matches the request's; hasText guards hasTextSame, which tosses over a blank
-	letter.notes = Array.isArray(letter.notes) ? letter.notes.filter(n => minInt(n?.expiration, 1) && Now() <= n.expiration) : []//every note must carry its own expiration, a positive integer epoch still in the future; expired and malformed notes are discarded here, so request code only ever sees live ones
+	letter.notes = Array.isArray(letter.notes) ? letter.notes.filter(n => isInt1(n?.expiration) && Now() <= n.expiration) : []//every note must carry its own expiration, a positive integer epoch still in the future; expired and malformed notes are discarded here, so request code only ever sees live ones
 	return letter
 }
 export async function sealBrownie({letter, browserHash, arrived}) {//seal a request's brownie letter back up, returning the command that tells the page what to keep: BrownieSet. with the replacement envelope, BrownieDelete. when the notes are gone, or undefined for no command--undefined rather than false, because assigning it to response.brownie leaves the serialized response without the field at all, which is the protocol's silence
@@ -1270,7 +1270,7 @@ export async function sealBrownie({letter, browserHash, arrived}) {//seal a requ
 
 //request code's vocabulary for the letter: find, drop, set, and add notes, always scoped by owner, so one user's flow can never touch a housemate's note
 function brownieCheck(note) {//the tripwires every note write trips, so a malformed note fails on the line that made it, not at the distant seal: a note names its type, a positive integer expiration, and its owner--requiring an owner means ownerless sign-up notes arrive as a deliberate relaxation later, not an accident now
-	checkAction(note.type); checkIntOld(note.expiration, 1); checkTag(note.userTag)
+	checkAction(note.type); checkInt1(note.expiration); checkTag(note.userTag)
 }
 export function brownieGet(letter, type, userTag) {//the note of this type owned by this user, or undefined--for singleton types like totp enrollment
 	checkAction(type); checkTag(userTag)
@@ -1735,7 +1735,7 @@ export async function queryGet(table, cells, options) {//cells is like {title1: 
 	checkQueryTitle(table); checkQueryCells(cells)
 	const {database} = await getDatabase()
 	let query = applyQueryCells(database.from(table).select('*'), cells)
-	if (options?.since) { checkIntOld(options.since); query = query.gte('row_tick', options.since) }//optionally filter by time
+	if (options?.since) { checkInt0(options.since); query = query.gte('row_tick', options.since) }//optionally filter by time
 	let {data, error} = await query.order('row_tick', {ascending: false})//send it to supabase
 	if (error) toss('supabase', {error})
 	return data
@@ -1746,7 +1746,7 @@ export async function queryGetAny({table, title, cells, since}) {//cells is like
 	cells.forEach(cell => checkQueryCell(title, cell))
 	const {database} = await getDatabase()
 	let query = database.from(table).select('*').in(title, cells)
-	if (since) { checkIntOld(since); query = query.gte('row_tick', since) }
+	if (since) { checkInt0(since); query = query.gte('row_tick', since) }
 	let {data, error} = await query.order('row_tick', {ascending: false})
 	if (error) toss('supabase', {error})
 	return data
@@ -1799,7 +1799,7 @@ export async function queryDelete(table, cells) {//cells filters the same way qu
 
 //count how many rows with cell under title were added since the given tick count
 export async function queryCountSince({table, title, cell, since}) {
-	checkQueryTitle(table); checkQueryCell(title, cell); checkIntOld(since)
+	checkQueryTitle(table); checkQueryCell(title, cell); checkInt0(since)
 	const {database} = await getDatabase()
 	let {data, count, error} = (await database
 		.from(table)
@@ -1838,7 +1838,7 @@ export async function queryTopEqualGreater({table, title1, cell1, title2, cell2G
 
 //get recent rows since the given tick count where title1 == cell1 and title2's cell is greater than the given integer
 export async function queryTopSinceMatchGreater({table, since, title1, cell1, title2, cell2GreaterThan}) {
-	checkQueryTitle(table); checkIntOld(since); checkQueryCell(title1, cell1); checkQueryCell(title2, cell2GreaterThan)
+	checkQueryTitle(table); checkInt0(since); checkQueryCell(title1, cell1); checkQueryCell(title2, cell2GreaterThan)
 	const {database} = await getDatabase()
 	let {data, error} = (await database
 		.from(table)

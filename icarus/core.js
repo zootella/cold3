@@ -3,7 +3,7 @@ import {//from level0
 noop, test, ok, bad,
 Now, sayTick,
 toss, log, commas,
-checkIntOld, checkTextOld, hasText, checkTextOrBlank, isNumerals, textToInt,
+checkIntOld, checkInt0, checkInt1, checkTextOld, hasText, checkTextOrBlank, isNumerals, textToInt,
 mulberryData,
 checkNumerals,
 _customErrorKeys,
@@ -67,7 +67,7 @@ export function inSeconds(t) { return t / Time.second }//cookies and some other 
 export function tickToText(t) { let s = _tickToText(t); let t2 = _textToTick(s); checkSame(t, t2); return s }
 export function textToTick(s) { let t = _textToTick(s); let s2 = _tickToText(t); checkSame(s, s2); return t }
 function _tickToText(tick) {
-	checkIntOld(tick)
+	checkInt0(tick)
 	let date = new Date(tick)
 	let y = date.getUTCFullYear()//year, 1970+
 	let m = date.getUTCMonth()//month index, 0 january through 11 december
@@ -285,7 +285,7 @@ test(() => {
 //                       
 
 export function Bin(capacity) {//a Bin wraps ArrayBuffer for type and bounds checks and format conversion
-	checkIntOld(capacity, 1)//must request capacity of 1+ bytes
+	checkInt1(capacity)//must request capacity of 1+ bytes
 
 	//private members hang out in this function the return object came from, and are still here later!
 	let _capacity = capacity//how many bytes it can hold
@@ -298,7 +298,7 @@ export function Bin(capacity) {//a Bin wraps ArrayBuffer for type and bounds che
 	b.size = function() { return _size }//how many bytes it does hold
 	b.add = function(p) {
 		if (typeof p == 'number') {
-			checkIntOld(p, 0); if (p > 255) toss('value', {b, p})
+			checkInt0(p); if (p > 255) toss('value', {b, p})
 			if (_size + 1 > _capacity) toss('bounds', {b, p})
 			_array[_size] = p; _size++
 		} else if (p.type == 'Data') {
@@ -338,7 +338,7 @@ export function Data(p) {//a Data wraps Uint8Array for type and bounds checks an
 	else if (p.base32) { checkTextOld(p.base32); _array = base32ToArray(p.base32, true); _base32 = p.base32 }
 	else if (p.base62) { checkTextOld(p.base62); _array = base62ToArray(p.base62, true); _base62 = p.base62 }
 	else if (p.base64) { checkTextOld(p.base64); _array = base64ToArray(p.base64, true); _base64 = p.base64 }
-	else if (p.random) { checkIntOld(p.random, 1); _array = new Uint8Array(p.random); crypto.getRandomValues(_array) }//generate a random array
+	else if (p.random) { checkInt1(p.random); _array = new Uint8Array(p.random); crypto.getRandomValues(_array) }//generate a random array
 	else { toss('type', {p}) }
 
 	//methods
@@ -352,7 +352,7 @@ export function Data(p) {//a Data wraps Uint8Array for type and bounds checks an
 	d.base62 = function() { if (_base62) { return _base62 } else { _base62 = arrayToBase62(_array, true); return _base62 } }
 	d.base64 = function() { if (_base64) { return _base64 } else { _base64 = arrayToBase64(_array, true); return _base64 } }
 	d.get    = function(i) {//get the byte at index i, returns a number 0x00 0 through 0xff 255
-		checkIntOld(i); if (i >= _array.length) toss('bounds', {d, i})
+		checkInt0(i); if (i >= _array.length) toss('bounds', {d, i})
 		return _array[i]
 	}
 
@@ -640,11 +640,11 @@ function _base62ToInt(s, trip) {
 	for (let sIndex = 0; sIndex < s.length; sIndex++) {
 		i = (i * 62) + alphabet62Int.indexOf(s[sIndex])
 	}
-	if (trip) checkSame(s, _intToBase62(i, false))//runs checkIntOld(i), which you should do before returning it
+	if (trip) checkSame(s, _intToBase62(i, false))//runs checkInt0(i), which you should do before returning it
 	return i
 }
 function _intToBase62(i, trip) {
-	checkIntOld(i)
+	checkInt0(i)
 	if (i == 0) return alphabet62Int[0]
 	let remaining = i
 	let s = ''
@@ -870,7 +870,7 @@ test(async () => {
 })
 
 export function otpGenerate(strength) {//generate a random numeric code avoiding starting 0 and any three in a row
-	checkIntOld(strength, 1)//provide strength as the desired length, like 4 "1234" or 6 "123456"
+	checkInt1(strength)//provide strength as the desired length, like 4 "1234" or 6 "123456"
 	const ten = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 	let random = crypto.getRandomValues(new Uint32Array(strength))//we'll modulo each random 32bit/4byte/0-4.2million value unsigned integer into a single digit 0-9
 	let i = 0
@@ -1065,7 +1065,7 @@ export async function passwordCycles() {//suggest a number of 100k iterations fo
 	}
 }
 export async function passwordHash({passwordText, cycles, saltData}) {
-	checkTextOld(passwordText); checkIntOld(cycles, 1)
+	checkTextOld(passwordText); checkInt1(cycles)
 	if (saltData.size() != password_salt_size) toss('data')
 	//(1) Data uses normalization Form C, canonical composition so if a returning user enters the same characters with a different composition, the bytes in passwordData will still match
 	//(2) SHA256 the cleartext password bytes once so the message data we give to PBKDF2 is always the same length; both good form and necessary for the speed measurements from passwordCycles() to apply here
@@ -1866,8 +1866,8 @@ export function fraction_old_design(tops, bottoms) {
 	let d = 1n
 
 	//multiply
-	tops.forEach(   i => { checkIntOld(i); n *= _toBig(i) })
-	bottoms.forEach(i => { checkIntOld(i); d *= _toBig(i) })
+	tops.forEach(   i => { checkInt0(i); n *= _toBig(i) })
+	bottoms.forEach(i => { checkInt0(i); d *= _toBig(i) })
 
 	//divide and return answer set
 	if (d == 0) toss('divide by zero', {tops, bottoms, d})//very important

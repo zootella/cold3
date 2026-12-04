@@ -17,7 +17,7 @@ prefix1, prefix2,
 } from './core.js'
 import {//from level0
 Now, sayDate, sayTick,
-noop, test, ok, toss, checkIntOld, hasText,
+noop, test, ok, toss, checkIntOld, checkInt0, hasText,
 checkNumerals, takeNumerals,
 log,
 checkTextOld,
@@ -1318,8 +1318,8 @@ function placeRecords({a, a2, index, replace}) {
 	if (!a2) return//it's fine to call this with nothing to add
 
 	if (!(Array.isArray(a) && Array.isArray(a2) && index && index.o && Number.isInteger(index.i))) toss('type')
-	if (a.length)  { checkIntOld(a[0].tick);  checkTag(a[0].tag)  }//if the first record is ok they likely all are
-	if (a2.length) { checkIntOld(a2[0].tick); checkTag(a2[0].tag) }
+	if (a.length)  { checkInt0(a[0].tick);  checkTag(a[0].tag)  }//if the first record is ok they likely all are
+	if (a2.length) { checkInt0(a2[0].tick); checkTag(a2[0].tag) }
 	//^quick sanity checks; guard against mistakes like a missing parameter or incorrectly dereferenced response object
 
 	for (let r2 of a2) {

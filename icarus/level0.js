@@ -84,7 +84,7 @@ let _simulationDelay = 0
 export function Now() { return Date.now() + _simulationDelay }
 export function ageNow(delay) {
 	if (!_simulationMode) toss('mode')
-	checkIntOld(delay)
+	checkInt0(delay)
 	_simulationDelay += delay//move the clock forward by delay milliseconds to test expiration
 }
 
@@ -513,7 +513,7 @@ test(() => {
 
 //is the time now beyond the given tick count expiration date? 🥛 and check we always get a valid number
 export function isExpired(t) {//false if t is in the future, true if t is in the past, toss if t undefined or zero
-	checkIntOld(t, 1)
+	checkInt1(t)
 	return t < Now()
 }
 test(() => {
@@ -587,7 +587,7 @@ export function mulberryData({seed, size}) {
 
 //split a long string of characters into words so it wraps nicely, none longer than max
 export function cutRandomWords(s, min, max) {
-	checkTextOld(s); checkIntOld(min, 1); checkIntOld(max, min)
+	checkTextOld(s); checkInt1(min); checkIntOld(max, min)
 	let words = [], i = 0
 	while (i < s.length) {
 		let remaining = s.length - i
@@ -641,7 +641,7 @@ noop(() => {
 //date for route: t <--> "2002feb2" zone UTC
 
 export function tickToDay(t) {//rounds back to the start of the day t is in
-	checkIntOld(t)
+	checkInt0(t)
 	let date = new Date(t)
 	let year = date.getUTCFullYear()//all UTC
 	let month = Time.months.oneToJan[date.getUTCMonth()+1].toLowerCase()//lowercase like "jan"
@@ -651,7 +651,7 @@ export function tickToDay(t) {//rounds back to the start of the day t is in
 export function dayToTick(s) {
 	let year = textToInt(s.slice(0, 4)); checkIntOld(year, 1970)//start of the Unix epoch
 	let month = Time.months.janToOne[s.slice(4, 7)]; if (!month) toss('data', {s})
-	let day = textToInt(s.slice(7)); checkIntOld(day, 1); if (day > 31) toss('data', {s})
+	let day = textToInt(s.slice(7)); checkInt1(day); if (day > 31) toss('data', {s})
 	return Date.UTC(year, month-1, day)//returns a tick count
 }
 test(() => {
@@ -1023,7 +1023,7 @@ we'll use it to show them their browser tag and user tag
 
 //round down integer i to the nearest whole unit of d
 export function roundDown(i, d) {
-	checkIntOld(i); checkIntOld(d, 1)
+	checkInt0(i); checkInt1(d)
 	return (Math.floor(i / d)) * d
 }
 test(() => {

@@ -20,7 +20,7 @@ import {//from level0
 Now, sayDate, sayTick,
 log, logTo, noop, test, ok, toss,
 textToInt, hasText, checkTextOld, checkTextOrBlank,
-checkIntOld, roundDown,
+checkIntOld, checkInt0, checkInt1, roundDown,
 isInSimulationMode, ageNow,
 } from './level0.js'
 import {//from level1
@@ -389,7 +389,7 @@ export async function credentialPasswordGet({userTag}) {
 	return false//no current password
 }
 export async function credentialPasswordSet({userTag, hash, cycles}) {
-	checkTag(userTag); checkHash(hash); checkIntOld(cycles, 1)//the note holds cycles as a real number, so the boundary checks it is one
+	checkTag(userTag); checkHash(hash); checkInt1(cycles)//the note holds cycles as a real number, so the boundary checks it is one
 	let rows = await queryUpdate('credential_table', {where: {user_tag: userTag, type_text: 'Password.', event_text: 'Proven.'}, set: {hash_text: hash, json: {cycles}}})//change the password she has by editing its row
 	if (!rows.length) await credentialSet({userTag, type: 'Password.', event: 'Proven.', hash, json: {cycles}})//she had none, so this is her first, or her first since a remove
 	await ledgerAdd({action: 'Password.', event: 'Proven.', userTag, json: {cycles}})//the ledger row after the credential row; the cycles ride, the hash never does
@@ -1481,17 +1481,17 @@ export async function trailRecent(message) {
 	return row ? row.row_tick : 0
 }
 export async function trailCount(message, horizon) {
-	checkTextOld(message); checkIntOld(horizon, 1)
+	checkTextOld(message); checkInt1(horizon)
 	let hash = await hashText(message)
 	return await queryCountSince({table: 'trail_table', title: 'hash', cell: hash, since: Now() - horizon})
 }
 export async function trailGet(message, horizon) {
-	checkTextOld(message); checkIntOld(horizon, 1)
+	checkTextOld(message); checkInt1(horizon)
 	let hash = await hashText(message)
 	return await queryGet('trail_table', {hash}, {since: Now() - horizon})
 }
 export async function trailGetAny(messages, horizon) {//messages like [message1, message2, ...]
-	messages.forEach(checkTextOld); checkIntOld(horizon, 1)
+	messages.forEach(checkTextOld); checkInt1(horizon)
 	let hashes = await Promise.all(messages.map(hashText))
 	return await queryGetAny({table: 'trail_table', title: 'hash', cells: hashes, since: Now() - horizon})
 }
@@ -1504,7 +1504,7 @@ export async function trailAddMany(a) {//use like trailAddMany([{message: messag
 			expiration = 0,//a tick when we could delete this row, or 0 for keep forever
 			json = {},//an object where you can keep additional details, and unlike parts of the message, get them back
 		} = e
-		checkTextOld(message); checkIntOld(expiration); checkPlain(json)
+		checkTextOld(message); checkInt0(expiration); checkPlain(json)
 		return {row_tick: now, hash: await hashText(message), expiration, json}
 	}))
 	await queryAddRows({table: 'trail_table', rows})
