@@ -246,42 +246,103 @@ test(() => {
 //  \___|_| |_|\___|\___|_|\_\
 //                            
 
-/*
-hi claude, ok, so here is where im going to sketch out the new design for these fundamentals
-This is about runtime type checking which includes the value. And so we're not doing this with a library like Zod, we're writing our own. And we cannot do this with TypeScript because TypeScript isn't about runtime checking, it is about compile time.
-So that's why we're here Okay, so you can see from the surrounding code this new section is going to show up in the diff how things work now and It's it's really Pretty similar. It's just a slight simplification and alignment
-Fundamentally imagine that there are the following fundamental types in this system. And one of them is string. Another one is text. A third is integer. And then we're going to add two more, which is an integer with a value that is zero plus, and an integer that is a value of one plus. And we're treating all of these as though they were distinct fundamental types.
-Okay, and then we have pairs of functions and we're going to standardize the names and For the new section the standard is going to be Check means that if it's if what we gave is wrong we we throw an exception we raise an exception So you only call check when you're really sure and then Sometimes you don't you're in a situation where you can't handle an exception and you're actually not sure and You'd prefer a a boolean result and so then we return a boolean and Those are we're going to call those new ones is
-Okay, so I've just stubbed them out below just for our conversation. I'm not going to run tests right now. I'm not even sure if this builds because some of these are going to be naming collisions and others are new and we're going to figure that all out.
-*/
-// export function isString(s){}
-// export function checkString(s){}
-// export function isText(s){}
-// export function checkText(s){}
-// export function isInt(i){}
-// export function checkInt(i){}
-// export function isInt0(i){}
-// export function checkInt0(i){}
-// export function isInt1(i){}
-// export function checkInt1(i){}
-/*
-Now of course, in the current implementation we have minint and that allows the caller to pass their own minimum integer value as a second parameter. Almost always in this codebase we pass 0 or 1 and so what we're saying by doing it this way is that in those extraordinarily common special cases now there are dedicated functions for you. And if instead you're in another situation where you need to be certain that a value that you got passed is like 5 or more then you use check int and then afterwards you separately just use your own JavaScript code to make sure that it's greater than or equal to 5. So you can just kind of like write that yourself. So that's an aside as to what the refactoring is going to involve in the maybe one or two places where right now we're using minint with a second parameter that is something different than 0 or 1.
+//five fundamental types, checked at runtime by type and value together: a string, text, and three ranges of integer
+//each has a pair: is* answers true or false, and check* throws on false, for when a wrong value means a bug above
+//every check* returns the value it was given, to check and use it in one place; never test that return, as checkInt0(0) is 0
 
-Okay, and then there's this other invention here, which is a compact form. Because as you can see, as you grep across this codebase, frequently we run these runtime type and value checks right at the entry of a function. And that's because even though we've checked before, we're about to do something really important, like move forward a steps in an authentication process, or write data to the database. And right here, right now, in the context of this function, we need to be sure that both the type and value is correct from the caller. So, you can see that a lot of our functions, our helper functions,At different levels in Icarus start with a big string of check text, check text, check text. And in fact we use semicolons and put them all on the same line. And that's fine, but I had an idea for an alternative shorter form.And I'll show you that next.
-*/
-// export function check(c) {}
-// function demonstrationOfCheck() {
-// 	check({String: [s], Text: [t1, t2], Int: [i], Int1: [i1], Int0: [a, b]})
-// }
-/*
-Okay, so the idea here is you call a single function check and then you pass it an object and that object has property names which are just, you know, Alright, so take a look at diff.diff, which will highlight lines in a description, really a prompt that I wrote inline in level0.js. Then you can kind of code it from here. I may have actually broken the implementation by adding that. So I should really comment that out. Okay, I'm going to comment that out. Hold on.identifiers in JavaScript. They just happen to be the names of types. And so, you know, for us that's string, text, int, int1 and int0. Then what you pass to each of those must be an array even if that array only has one member. And then the number of members, and then we check for every member of that array and we just call down to the helper functions. And so this is just a shortcut. This means that you don't have to, that you can do all your checks at once. And of course, you know, like when used in reality, we might just be checking three different, you know, A, B, and C and making sure they're all text. And then that's going to be even simpler. So we'll take this one step at a time. But I want to also mention that we're headed there. And then when we do the final refactor, it's going to look, there are going to be some areas that get shorter.
+export function checkString(s) { if (!isString(s)) toss('type', {s}); return s }
+export function isString(s) { return typeof s == 'string' }//any string at all, blank included
+test(() => {
+	ok(isString('a'))
+	ok(isString(''))//blank is a fine string
+	ok(isString(' '))
 
-Oh, but also please sanity check that for me because I'm doing this from memory of this repository. It's been a month or two since I've been working in here day to day. And also this is just my first draft of a design. I'm not sure if there isn't a simpler one. And the entire purpose of what we're doing here is trying to make this simple and expressive. That it's easy and automatic to understand. We're designing the tools in our toolbox and they should be absolutely apparent and easy and automatic to understand and use.
+	ok(!isString())//nothing
+	ok(!isString(null))
+	ok(!isString(5))//a number that could print as text is still not a string
+	ok(!isString(['a']))
 
-Alright, and then there is one functionality change, and this is the only part of this that I know of, but let's see if there's a second part, which is potentially hairy. And that is, right now, our definition of what text is, what valid text is, our definition is as follows. It means that s is a string, and also s is not blank, and also if you trim s, it does not become blank. And you can see that reflected in the implementation in level0.js surrounding this addition.
+	ok(checkString('') === '')//passes the value through, here a blank one, which is falsy and still correct
+})
 
-Okay, so I want to change that to be more strict. I want text to mean that s has to be a string, that s cannot be blank, and that if you trim s, it does not change at all. So now what does that mean here for this large and complex full stack JavaScript web app? Well, it might be that we could actually just change the implementation of that check and everything is fine. Or that might not be the case. And so we need to figure that out. And I actually want to figure that out early on. How do we do that? Well, we do it by grepping and looking at code very carefully. We do it by running unit tests as we make the transition later on. And we do it through manual smoke testing. But that's difficult to do at scale. And so I want to leave that as a last resort. Really, we should kind of prove that through unit tests. Alright, so then that's my introduction. I'll give you a turn to look at this. And then, I mean, you're going to be able to see this right away. But like, what are the name collisions? Like, we're changing from has to is. And the implementations of check are the same. Except an implementation that's different is check text. So we could program a new is text, which has the new implementation, alongside has text, which has the current implementation. The collision is around check text. So what we might do is we might just start out by renaming the current check text. So we're going to be able to do the new name. So we're going to be able to do the new name. So we're going to be able to do the new name. So we're going to be able to do the new name. So we're going to be able to do the new name. So we're going to be able to do the new name. And then we can do the new implementation with the new names. And then we can piece by piece and carefully over many turns running unit tests every step of the way switch from old check text to check text, which is the change in implementation. That might be the way to do this. Then at the end of that process, old check text is orphaned and we remove it. And then we've accomplished our goal. And then as a final frosting on top, we implement our check function, which is the shortcut. And then we look in places where we could use the shortcut just for an improvement in brevity and readability. All right, so take another turn to look at everything and tell me how you feel about that plan.
-*/
+export function checkText(s) { if (!isText(s)) toss('type', {s}); return s }
+export function isText(s) { return typeof s == 'string' && s != '' && s.trim() == s }//a string that isn't blank, with no whitespace at either end for trim() to take off
+test(() => {
+	ok(isText('a'))
+	ok(isText('a b'))//whitespace inside is part of the text
+	ok(isText('a  b\tc\nd'))//of any kind and amount
+
+	ok(!isText())//nothing
+	ok(!isText(5))//not a string
+	ok(!isText(''))//blank
+	ok(!isText(' '))//only whitespace
+	ok(!isText('\t\r\n'))
+
+	ok(!isText(' a'))//whitespace at the start
+	ok(!isText('a '))//or at the end
+	ok(!isText('a\n'))//a trailing newline counts, the one a line read from a file often carries
+	ok(!isText('\ta'))
+	ok(!isText('a\u00a0'))//a no-break space, which trim() takes off like any other
+	ok(!isText('\ufeffa'))//and a byte order mark, invisible at the start of text exported from some programs
+
+	ok(isText('a') === true)//the answers are real booleans
+	ok(isText('') === false)
+	ok(checkText('a') == 'a')//passes the value through
+})
+
+export function checkInt(i)  { if (!isInt(i))  toss('bounds', {i}); return i }
+export function checkInt0(i) { if (!isInt0(i)) toss('bounds', {i}); return i }
+export function checkInt1(i) { if (!isInt1(i)) toss('bounds', {i}); return i }
+export function isInt(i)  { return Number.isSafeInteger(i)           }//a whole number javascript holds exactly, negative ones included
+export function isInt0(i) { return Number.isSafeInteger(i) && i >= 0 }//zero or more, like a count, a size, or a tick
+export function isInt1(i) { return Number.isSafeInteger(i) && i >= 1 }//one or more, like a quantity, or the tick of something that happened
+test(() => {
+	ok(isInt(-5) && !isInt0(-5) && !isInt1(-5))//each range starts where its name says
+	ok(isInt(0)  &&  isInt0(0)  && !isInt1(0))
+	ok(isInt(1)  &&  isInt0(1)  &&  isInt1(1))
+	ok(isInt(7)  &&  isInt0(7)  &&  isInt1(7))
+
+	function none(i) { ok(!isInt(i) && !isInt0(i) && !isInt1(i)) }//a value none of the three accept
+	none()//nothing
+	none(null)
+	none(2.5)//a fraction
+	none('5')//text that compares as five and concatenates instead of adding
+	none(true)//compares as one
+	none(5n)//a BigInt, a separate type that throws when mixed into arithmetic
+	none(NaN)
+	none(Infinity)
+	none(Number.MAX_SAFE_INTEGER + 1)//one past the largest whole number javascript holds exactly
+
+	ok(isInt(Number.MAX_SAFE_INTEGER) && isInt(Number.MIN_SAFE_INTEGER))//the range runs this far each way
+	ok(isInt0(-0))//negative zero equals zero, so it's zero or more
+
+	ok(checkInt(-7) == -7)//each passes the value through
+	ok(checkInt0(0) === 0)//including zero, which is falsy and still correct
+	ok(checkInt1(1) == 1)
+})
+
+//check many values on one line, like check({Text: [name, message], Int1: [quantity]})
+//each key names a type above and holds an array of the values that must be that type, even when there is just one
+export function check(c) { if (!_isEach(c)) toss('type', {c}) }
+function _isEach(c) {//true if every value in c is the type it's listed under
+	for (let [name, values] of Object.entries(c)) {
+		if (!Object.hasOwn(_checkTypes, name) || !Array.isArray(values) || values.length == 0) toss('code', {name, values})//a misspelled type, a bare value, or an empty list is a bug in the calling line; throw rather than answer
+		for (let v of values) { if (!_checkTypes[name](v)) return false }
+	}
+	return true
+}
+const _checkTypes = {String: isString, Text: isText, Int: isInt, Int0: isInt0, Int1: isInt1}//the types check() knows by name
+test(() => {
+	ok(_isEach({Text: ['a']}))//one value still rides in an array
+	ok(_isEach({Text: ['a', 'b', 'c']}))
+	ok(_isEach({String: [''], Text: ['a', 'b'], Int: [-1], Int0: [0, 5], Int1: [1]}))//every type at once
+
+	ok(!_isEach({Text: ['a', ' b', 'c']}))//one wrong value among good ones
+	ok(!_isEach({Text: ['a'], Int1: [0]}))//a wrong value under a later key
+	ok(!_isEach({Int0: ['5']}))//the right idea in the wrong type
+
+	check({Text: ['a'], Int0: [0]})//and check() itself returns quietly when everything is right
+})
 
 /*************************************************************************/
 /*                                                                       */
@@ -401,7 +462,7 @@ test(() => {
 })
 
 export function checkTextOrBlank(s) { if (!hasTextOrBlank(s)) toss('type', {s}) }
-export function hasTextOrBlank(s) { return typeof s == 'string' }
+export function hasTextOrBlank(s) { return isString(s) }
 test(() => {
 
 	ok(!hasText())
