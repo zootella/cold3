@@ -20,7 +20,7 @@ const computedState = computed(() => {
 	let v = validateEmailOrPhone(refAddress.value)
 	if (!v.ok) return 'ghost'
 	if (props.type && v.type != props.type) return 'ghost'//valid, but not the kind of address this box is for
-	return hasText(refProvider.value) ? 'ready' : 'ghost'
+	return refProvider.value.trim() ? 'ready' : 'ghost'//ready once the box holds more than spaces
 })
 
 async function onClick() {

@@ -20,7 +20,7 @@ Now, sayDate, sayTick,
 noop, test, ok, toss, checkIntOld, checkInt, checkInt0, hasText, isText,
 checkNumerals, takeNumerals,
 log,
-checkTextOld,
+checkTextOld, checkText,
 mulberryData,
 commas,
 } from './level0.js'
@@ -431,7 +431,7 @@ add that check to the other checkSomething editions
 
 //a cheat to bundle the validation trio into a v object, when it's from the database, so you don't need to check it
 export function bundleValid({f0, f1, f2}) {
-	checkTextOld(f0); checkTextOld(f1); checkTextOld(f2)//sanity check, even though you don't know what these are or what's valid for them, bundle, at least, needs them all to be something
+	checkText(f0); checkText(f1); checkText(f2)//sanity check, even though you don't know what these are or what's valid for them, bundle, at least, needs them all to be something
 	return {ok: true, f0, f1, f2, bundled: true}//ok true means treat it as valid, but also bundled true indicates didn't pass through a validate function
 }
 //ttd march2025, is this a good idea? you're tried of typing out the three forms everywhere, and v could mean object from validate function

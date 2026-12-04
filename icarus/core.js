@@ -3,7 +3,7 @@ import {//from level0
 noop, test, ok, bad,
 Now, sayTick,
 toss, log, commas,
-checkIntOld, checkInt0, checkInt1, checkTextOld, checkText, hasText, checkTextOrBlank, checkString, isNumerals, textToInt,
+checkIntOld, checkInt0, checkInt1, checkTextOld, checkText, hasText, isText, checkTextOrBlank, checkString, isNumerals, textToInt,
 mulberryData,
 checkNumerals,
 _customErrorKeys,
@@ -243,28 +243,6 @@ export function cutAfterLast(s, tag) {
 }
 test(() => {
 	ok(cutAfterLast('Some_Prefix_ValueValue', '_') == 'ValueValue')
-})
-
-export function replaceAll(s, tag1, tag2) {//in s, find all instances of tag1, and replace them with tag2
-	checkTextOld(tag1); checkTextOld(tag2)
-	return s.split(tag1).join(tag2)
-}
-export function replaceOne(s, tag1, tag2) {//this time, only replace the first one
-	checkTextOld(tag1); checkTextOld(tag2)//replace's behavior only works this way if tag1 is a string!
-	return s.replace(tag1, tag2)
-}
-test(() => {
-	ok(replaceAll('abc', 'd', 'e') == 'abc')//make sure not found doesn't change the string
-	ok(replaceOne('abc', 'd', 'e') == 'abc')
-
-	let s1 = 'ABABthis sentence ABcontains text and tagsAB to find and replaceAB'
-	let s2 = 'CCthis sentence Ccontains text and tagsC to find and replaceC'
-	ok(replaceAll(s1, 'AB', 'C') == s2)
-
-	let size = 6789
-	ok(replaceOne(
-		'first ‹SIZE› and second ‹SIZE› later', '‹SIZE›', `‹${size}›`) ==
-		'first ‹6789› and second ‹SIZE› later')
 })
 
 
@@ -860,7 +838,7 @@ test(() => {
 
 //choose a letter from the given alphabet that is a result of the hash of s
 export async function otpPrefix(s, alphabet) {
-	checkTextOld(s); checkTextOld(alphabet)
+	checkText(s); checkText(alphabet)
 	return prefix1(await Data({text: s}).hash(), alphabet)
 }
 test(async () => {
@@ -931,8 +909,8 @@ noop(() => {//fuzz test
 
 export function checkTextSame(s1, s2) { if (!hasTextSame(s1, s2)) toss('same', {s1, s2}) }
 export function hasTextSame(s1, s2) {
-	checkTextOld(s1)
-	checkTextOld(s2)//return false on different, but *throw* if given any blanks!
+	checkString(s1); checkString(s2)//not checkText, because these can be secrets, where a space at either end is content
+	if (s1.trim() == '' || s2.trim() == '') toss('type')//return false on different, but *throw* on a blank, so two missing values never match
 
 	let d1 = Data({text: s1})
 	let d2 = Data({text: s2})//normalize canonical in case the user entered the same characters with different encoding
@@ -1065,7 +1043,9 @@ export async function passwordCycles() {//suggest a number of 100k iterations fo
 	}
 }
 export async function passwordHash({passwordText, cycles, saltData}) {
-	checkTextOld(passwordText); checkInt1(cycles)
+	checkString(passwordText)//not checkText, because a space at the start or end of a password is part of the password
+	if (passwordText.trim() == '') toss('type')//so refuse only a password with nothing in it, and keep it out of the error
+	checkInt1(cycles)
 	if (saltData.size() != password_salt_size) toss('data')
 	//(1) Data uses normalization Form C, canonical composition so if a returning user enters the same characters with a different composition, the bytes in passwordData will still match
 	//(2) SHA256 the cleartext password bytes once so the message data we give to PBKDF2 is always the same length; both good form and necessary for the speed measurements from passwordCycles() to apply here
@@ -1637,8 +1617,8 @@ test(() => {
 
 //make the qr code for the user to scan to set up their authenticator app
 export async function totpEnroll({brand, account, secret, label}) {//call with label: true to get the helpful "... [a5]"
-	if (!hasText(brand)) brand = `example.com`//shouldn't be blank, but just in case
-	if (!hasText(account)) account = `@anon`
+	if (!isText(brand)) brand = `example.com`//shouldn't be blank, but just in case
+	if (!isText(account)) account = `@anon`
 
 	if (!secret) secret = Data({random: totpConstants.secretSize})//generate a new secret, or given one from step 1 or for testing
 	let identifier = await totpIdentifier({secret})

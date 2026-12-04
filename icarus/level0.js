@@ -4,7 +4,7 @@ wrapper,
 } from './wrapper.js'
 import {//from core
 Time, Size, inSeconds,
-cut2, replaceAll,
+cut2,
 say, look, defined, given,
 int, big,
 Data, randomBetween,
@@ -438,8 +438,8 @@ test(() => {
 
 //use when you don't just need if truthy, you really need the type boolean
 export function toBoolean(r) { return r ? true : false }
-//use like toTextOrBlank(something?.deeper?.maybe) to get the text there or blank--always returns a string!
-export function toTextOrBlank(r) { return hasText(r) ? r : '' }
+//use like toStringOrBlank(something?.deeper?.maybe) to get the string there or blank--always returns a string!
+export function toStringOrBlank(r) { return isString(r) ? r : '' }//only turns missing into blank; what the string holds is for the caller's next check
 
 export function intToText(i, m = 0) { return _intToText(i, m, true) }//default minimum zero, or pass custom minimum like 1 or -1
 export function textToInt(s, m = 0) { return _textToInt(s, m, true) }
@@ -587,7 +587,7 @@ export function mulberryData({seed, size}) {
 
 //split a long string of characters into words so it wraps nicely, none longer than max
 export function cutRandomWords(s, min, max) {
-	checkTextOld(s); checkInt1(min); checkInt(max); if (max < min) toss('bounds', {min, max})
+	checkText(s); checkInt1(min); checkInt(max); if (max < min) toss('bounds', {min, max})
 	let words = [], i = 0
 	while (i < s.length) {
 		let remaining = s.length - i
@@ -807,7 +807,7 @@ export function parseKeyFile(contents) {//given file contents, split and prepare
 	let lines = contents.split(/\r?\n/)//works with both windows style \r\n and mac and server style just \n
 	for (let line of lines) {
 		let c = cut2(line, '==', '==')
-		if (c.found && c.before == '' && hasText(c.middle) && hasText(c.after)) {
+		if (c.found && c.before == '' && isText(c.middle.trim()) && isText(c.after.trim())) {
 			let t = c.middle.split(',').map(tag => tag.trim()).sort()//array of tags
 			let l = `==${t.join(',')}==${c.after.trim()}\n`//line composed for block
 			if (t.includes('public') && !t.includes('server') && !t.includes('secret')) { o.publicBlock += l } else { o.secretBlock += l }
@@ -820,7 +820,7 @@ export function parseKeyBlock(block) {//given a public or secret block, parse in
 	let lines = block.split(/\r?\n/)
 	for (let line of lines) {
 		let c = cut2(line, '==', '==')
-		if (c.found && c.before == '' && hasText(c.middle) && hasText(c.after)) {
+		if (c.found && c.before == '' && isText(c.middle.trim()) && isText(c.after.trim())) {
 			let tags = c.middle.trim()
 			let value = c.after.trim()
 			list.push([tags, value])
@@ -1062,10 +1062,10 @@ test(() => {
 
 export function anyIncludeAny(strings, tags) {//true if any string contains any tag, matching case
 	for (let s of strings) {
-		if (!hasText(s)) continue//if an undefined makes it in here, it's just not a match
+		if (!isString(s)) continue//if an undefined makes it in here, it's just not a match
 		s = s.toLowerCase()
 		for (let t of tags) {
-			if (!hasText(t)) continue
+			if (!isText(t)) continue
 			if (s.includes(t.toLowerCase())) return true
 		}
 	}

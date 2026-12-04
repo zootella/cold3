@@ -18,7 +18,7 @@ const refPermissionEnvelope = ref(null)//reactive so template can switch from pa
 const uploads = new Map()//one entry per file upload attempt, keyed by file.id from Uppy; could be regular {} but a little ceremony around this with Map is nice
 
 async function onPasswordEnter() {
-	if (!hasText(refPassword.value)) return
+	if (!refPassword.value.trim()) return//nothing typed but spaces; trim only to ask, as spaces in a password are part of it
 	refStatus.value = 'Hashing...'
 	let hash = await passwordHash({
 		passwordText: refPassword.value,

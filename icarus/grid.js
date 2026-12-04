@@ -6,7 +6,7 @@ import {
 Data, Tag, Time, defined, hashText, hashObject, makeObject, makeText, random32, totpGenerate, totpConstants,
 } from './core.js'
 import {
-Now, ageNow, enterSimulationMode, isExpired, isInSimulationMode, ok, runTests, hasText,
+Now, ageNow, enterSimulationMode, isExpired, isInSimulationMode, ok, runTests, hasText, isText,
 } from './level0.js'
 import {
 Limit, validateEmail, validateEmailOrPhone, pgliteDynamicImport,
@@ -120,7 +120,7 @@ grid(async () => {//otp: 3 wrong guesses then correct works; 4 wrong exhausts co
 	ok((await _otpLive(userTag, 'Email.')).length == 0)
 
 	let wrong = await _ledger(userTag, 'Email.', 'Refused.')//every wrong guess left a row naming the browser that made it, with the guesses left
-	ok(wrong.length == 6 && wrong.every(r => r.json.outcome == 'Wrong.' && hasText(r.json.guess) && hasText(r.json.address.f0)) && wrong.filter(r => r.tag_text == m4.tag).length == 3 && wrong.filter(r => r.json.lives == 1).length == 2)
+	ok(wrong.length == 6 && wrong.every(r => r.json.outcome == 'Wrong.' && isText(r.json.guess) && isText(r.json.address.f0)) && wrong.filter(r => r.tag_text == m4.tag).length == 3 && wrong.filter(r => r.json.lives == 1).length == 2)
 	let expired = await _ledger(userTag, 'Email.', 'Expired.')//the fourth wrong guess closed the challenge; the fifth try found nothing live and wrote nothing
 	ok(expired.length == 1 && expired[0].tag_text == m4.tag)
 	ok((await _ledger(userTag, 'Email.', 'Proven.')).length == 1)//the code that was right
@@ -287,7 +287,7 @@ grid(async () => {//totp verify: a right code proves the app again, a wrong one 
 	ok((await credentialTotpVerify({userTag, code})).outcome == 'Later.')//and past it, even the right code waits; somebody with the password is hammering the inner door
 
 	let refused = await _ledger(userTag, 'Totp.', 'Refused.')
-	ok(refused.length == totpConstants.guardWrongGuesses + 1 && refused.filter(r => r.json.outcome == 'Later.').length == 1 && refused.filter(r => r.json.outcome == 'Wrong.').length == totpConstants.guardWrongGuesses && refused.every(r => hasText(r.json.code)))//every wrong guess, and the guard tripping, each its own row
+	ok(refused.length == totpConstants.guardWrongGuesses + 1 && refused.filter(r => r.json.outcome == 'Later.').length == 1 && refused.filter(r => r.json.outcome == 'Wrong.').length == totpConstants.guardWrongGuesses && refused.every(r => isText(r.json.code)))//every wrong guess, and the guard tripping, each its own row
 	ok((await _ledger(userTag, 'Totp.', 'Proven.')).length == 2)//the enrollment and the one right code
 	let tossed = false; try { await credentialTotpVerify({userTag: Tag(), code}) } catch (e) { tossed = true }
 	ok(tossed)//a user who isn't enrolled can't be here; the page ghosts the control
@@ -301,11 +301,11 @@ grid(async () => {//totp enroll: the whole flow, secret to saved enrollment, wit
 	let userTag = Tag()
 
 	let enrollment = await credentialTotpEnroll1({userTag})//step 1: she asks to enroll and gets a secret to scan
-	ok(hasText(enrollment.uri))
+	ok(isText(enrollment.uri))
 	let rows = await _totpChallengeRows(userTag)
 	ok(rows.length == 1 && rows[0].hash_text == '')//the start is a challenged row of hers, bound to no browser
 	let secret = rows[0].json.secret//the secret rides in the row, which only the server reads
-	ok(hasText(secret))
+	ok(isText(secret))
 	let snapshot = await credentialTotpGet({userTag})
 	ok(snapshot.secret == '' && snapshot.enrollment.uri == enrollment.uri)//nothing proven yet, and the snapshot rebuilds the same qr code from the row, so a refresh shows what she already scanned
 
@@ -380,7 +380,7 @@ grid(async () => {//totp enroll: a start belongs to the user who made it, not to
 	ok(bobs.secret == '' && bobs.enrollment == false)//nothing written for him, and his snapshot shows an ordinary panel, not her qr code
 	ok((await _totpChallengeRows(alice)).length == 1)//and her start rides on, untouched
 
-	ok(hasText((await credentialTotpGet({userTag: alice})).enrollment.uri))//alice, signed in at her phone, sees the same qr code there
+	ok(isText((await credentialTotpGet({userTag: alice})).enrollment.uri))//alice, signed in at her phone, sees the same qr code there
 	ok((await credentialTotpEnroll2({userTag: alice, code})).ok)//and finishes there, with the code from the kitchen computer's screen; nothing ties a start to a browser
 	ok((await credentialTotpGet({userTag: alice})).secret == secret)
 })
@@ -523,7 +523,7 @@ grid(async () => {//wallet prove: the whole flow, nonce to saved proof, with a r
 	const challenges = async () => await credentialRows({user_tag: userTag, type_text: 'Ethereum.', event_text: 'Challenged.'})//her visible challenges
 
 	let prove = await credentialWalletProve1({userTag, address: account.address, connector: 'Injected.'})//step 1: the page asks for a nonce
-	ok(!prove.outcome && hasText(prove.nonce))
+	ok(!prove.outcome && isText(prove.nonce))
 	ok((await credentialWalletGet({userTag})).length == 0)//nothing proven yet; step 1 wrote the challenge, and the mention went to the ledger only
 	ok((await queryCountRows({table: 'credential_table', titleFind: 'user_tag', cellFind: userTag})) == 1)//one row, the challenge
 	let rows = await challenges()
@@ -1481,7 +1481,7 @@ grid(async () => {//ledger: door_tag reaches every row a request writes, so two 
 	let all = await _ledger(userTag, 'Email.')
 	ok(all.length == 4)//two rows per send, the mention and the challenge
 	ok(all.filter(r => r.event_text == 'Mentioned.').every(r => r.tag_text == ''))//a mention comes before any challenge exists, so it names none
-	ok(all.filter(r => r.event_text == 'Challenged.').every(r => hasText(r.tag_text)))//and each challenge names itself, which is a different question from which request wrote it
+	ok(all.filter(r => r.event_text == 'Challenged.').every(r => isText(r.tag_text)))//and each challenge names itself, which is a different question from which request wrote it
 	let mine = await queryGet('ledger_table', {door_tag: first.tag})
 	ok(mine.length == 2 && mine.every(r => r.json.address.f0 == v1.f0))//the first request's rows and only those, though no call site asked for the tag
 	ok((await queryGet('ledger_table', {door_tag: second.tag})).every(r => r.json.address.f0 == v2.f0))//and the second's, under its own
@@ -1559,7 +1559,7 @@ grid(async () => {//brownie: the door's open and seal, which degrade to delete a
 	//request code starts a flow: the door seals the letter, and the same browser gets it back intact
 	let letter = {notes: [{type: 'Totp.', expiration: Now() + Time.minute, userTag: alice}]}
 	let command = await sealBrownie({letter, browserHash})
-	ok(command.action == 'BrownieSet.' && hasText(command.envelope))
+	ok(command.action == 'BrownieSet.' && isText(command.envelope))
 	let arrived = await openBrownie({envelope: command.envelope, browserHash})
 	ok(arrived.browserHash == browserHash)//sealBrownie stamped the browser binding for this comparison
 	ok(arrived.notes.length == 1 && arrived.notes[0].userTag == alice)

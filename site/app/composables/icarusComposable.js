@@ -30,7 +30,7 @@ Now, Time, inSeconds, Size, Limit,
 defined, toss, log, look,
 noop, test, ok,
 
-toBoolean, toTextOrBlank,
+toBoolean, toStringOrBlank,
 check,
 checkString, isString, checkText, isText,
 checkInt, isInt, checkInt0, isInt0, checkInt1, isInt1,

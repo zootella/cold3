@@ -16,7 +16,7 @@ onMounted(() => {//this component has been rendered and inserted into the page's
 //the form using us calls here to get a token that's already been made, or make one and return it
 async function getToken() {
 	//ttd march2025, use sequentialSeparate here
-	if (hasText(token.text)) {//we're holding a token
+	if (token.text) {//we're holding a token; plain truthiness, not isText, as the token is cloudflare's and we only ask if one is here
 		if (Now() < token.tick + fresh) {//and it's still fresh
 			return exportToken()//return it
 		} else {//but it's too old

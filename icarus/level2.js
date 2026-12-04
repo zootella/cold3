@@ -8,7 +8,6 @@ say, look, defined, checkTextSame, hasTextSame,
 Tag, checkTag, hasTag,
 Data, encryptSymmetric, encryptData, decryptData, hash_length, hashText, hmacSign,
 makePlain, makeObject, makeText, isPlain,
-replaceAll, replaceOne,
 randomBetween,
 safefill, deindent, cutAfterLast,
 random32,
@@ -16,8 +15,8 @@ random32,
 import {//from level0
 Now, sayDate, sayTick, isExpired,
 log, logTo, noop, test, ok, toss,
-checkIntOld, checkInt0, checkInt1, minInt, isInt, isInt1, hasText, checkTextOld, isText, checkText,
-toTextOrBlank,
+checkIntOld, checkInt0, checkInt1, minInt, isInt, isInt1, hasText, checkTextOld, isText, checkText, checkString,
+toStringOrBlank,
 parseKeyFile, parseKeyBlock, lookupKey, listAllKeyValues,
 sameIgnoringCase, sameIgnoringTrailingSlash,
 runTests,
@@ -303,7 +302,7 @@ export async function decryptKeys(sender, sources) {
 		let places = []
 		for (let source of sources) {
 			let v = source.environment?.ACCESS_K10_SECRET
-			if (hasText(v)) s += ' ' + source.note
+			if (v) s += ' ' + source.note
 		}
 		log(s)//using log because dog needs a key to work; you'll have to hunt in the individual cloudflare and amazon dashboards
 	}
@@ -311,9 +310,9 @@ export async function decryptKeys(sender, sources) {
 	let key
 	for (let source of sources) {
 		let v = source.environment?.ACCESS_K10_SECRET
-		if (hasText(v)) key = v//save a good value as the found key; it's fine that multiple hits overwrite
+		if (v) key = v//save a found value as the key; plain truthiness, not isText, as a hand-set secret is ours to find, not to judge; it's fine that multiple hits overwrite
 	}
-	if (!hasText(key)) toss(`key not found by ${sender} in ${sources.length} sources`)
+	if (!key) toss(`key not found by ${sender} in ${sources.length} sources`)
 
 	let block = (await decryptData(
 		Data({base62: cutAfterLast(key,                '_').replaceAll(' ', '')}),
@@ -325,7 +324,7 @@ export async function decryptKeys(sender, sources) {
 }
 
 function redactBeforeLogging(s) {//replace any decrypted values in s with black magic marker like "X#X#X#X#X#X#"
-	for (let v of _redactions) s = replaceAll(s, v, 'X#'.repeat(v.length).slice(0, v.length))
+	for (let v of _redactions) s = s.replaceAll(v, 'X#'.repeat(v.length).slice(0, v.length))
 	return s
 }
 function decryptedServerSecrets() {//true if we decrypted secrets, so we're running on a server that can use api keys, not a page
@@ -480,7 +479,7 @@ fetchProvider is deliberately minimal — doesn't default a method, doesn't make
 			headers: {},
 			body: makePlain(body),
 		}})
-		if (task.response.success && hasText(task.response.id)) task.success = true
+		if (task.response.success && task.response.id) task.success = true//plain truthiness, not isText: the id is the provider's, and we only note that one came back
 	} catch (e) { task.error = e }
 	task.duration = Now() - t
 	return task
@@ -543,8 +542,8 @@ export function originApex()   { return isCloud() ? `https://${Key('domain, publ
 export function originDomain() { return isCloud() ? Key('domain, public')                    : `localhost:3000` }//just domain
 //serverless framework's default port is 3000, but we customized to 4000; Nuxt has Nitro's default 3000; icarus runs vite on its default 5173
 
-function checkUrl(s) { checkTextOld(s); new URL(s) }//the browser's URL constructor will throw if the given text is not an absolute URL
-function checkRoute(s) { checkTextOld(s); if (!s.startsWith('/')) toss('form', {s}) }//confirm a route that starts with slash like "/hi"
+function checkUrl(s) { checkText(s); new URL(s) }//the browser's URL constructor will throw if the given text is not an absolute URL
+function checkRoute(s) { checkText(s); if (!s.startsWith('/')) toss('form', {s}) }//confirm a route that starts with slash like "/hi"
 
 
 
@@ -734,7 +733,7 @@ function _doorWorkerHeaders({workerEvent}) {//the start of a door any worker req
 	door.workerEvent = workerEvent//save everything they gave us about the request
 	door.headers = getWorkerHeaders(workerEvent)
 	door.origin = headerOrigin({headers: door.headers})//put together the origin url like "https://cold3.cc" or "http://localhost:3000"
-	door.ip = toTextOrBlank(headerGetOne(door.headers, 'cf-connecting-ip'))//the address cloudflare saw, or blank without cloudflare, like local development
+	door.ip = toStringOrBlank(headerGetOne(door.headers, 'cf-connecting-ip'))//the address cloudflare saw, or blank without cloudflare, like local development
 	door.geography = headerGeography({headers: door.headers})//and where cloudflare placed it, or {} without cloudflare
 	door.browser = headerBrowser({headers: door.headers})//the browser's own account of itself, its agent string
 	door.tag = Tag()//this request's own tag, which every ledger row it writes carries in door_tag, so the records of one request gather under one filter
@@ -797,7 +796,7 @@ async function doorLambdaOpen({from, method, lambdaEvent, lambdaContext}) {
 	door.lambdaContext = lambdaContext
 	door.headers = lambdaEvent.headers
 	door.origin = headerOrigin({headers: door.headers})//the function url's host and forwarded protocol, assembled the way the worker door assembles its origin
-	door.ip = toTextOrBlank(isCloud() ? lambdaEvent.requestContext?.http?.sourceIp : lambdaEvent.requestContext?.identity?.sourceIp)//the address that reached the function url, from payload format 2.0 in the cloud and the older api gateway format serverless-offline sends locally
+	door.ip = toStringOrBlank(isCloud() ? lambdaEvent.requestContext?.http?.sourceIp : lambdaEvent.requestContext?.identity?.sourceIp)//the address that reached the function url, from payload format 2.0 in the cloud and the older api gateway format serverless-offline sends locally
 	door.geography = {}//no cloudflare stands in front of a lambda, so where the ip is stays unknown, and {} means exactly that
 	door.browser = headerBrowser({headers: door.headers})//the agent string of whoever called: a browser, or the worker's fetch
 	//^ the four cells a ledger row reads from the door, the same four the worker doors carry
@@ -1020,9 +1019,9 @@ export function headerGetOne(headers, name) {
 
 function headerOrigin({headers}) {
 	return (
-		toTextOrBlank(headerGetOne(headers, 'x-forwarded-proto'))
+		toStringOrBlank(headerGetOne(headers, 'x-forwarded-proto'))
 		+ '://' +
-		toTextOrBlank(headerGetOne(headers, 'host'))
+		toStringOrBlank(headerGetOne(headers, 'host'))
 	)
 	//just in cloudflare, we need the origin like "http://localhost:3000" or "https://cold3.cc"
 	//from chat and observation, we assemble it from two headers
@@ -1241,7 +1240,7 @@ export function brownieHeld() {//true when this browser is holding a brownie--pr
 function brownieApply({action, envelope}) {//execute a response's command; private like brownieRead above, with fetchWorker its only caller
 	checkAction(action)//validate the command before touching storage, so a protocol mistake stays loud on every platform
 	if (action == 'BrownieSet.') {//store the complete replacement the server sealed
-		checkTextOld(envelope)
+		checkText(envelope)
 		try { if (defined(typeof localStorage)) localStorage.setItem('brownie', envelope) } catch (e) {}//no localStorage off the page; on it, blocked site data throws on any touch and a full quota throws on set--drop the command, and flows at this browser don't survive refresh
 	} else if (action == 'BrownieDelete.') {//nothing in flight anymore
 		try { if (defined(typeof localStorage)) localStorage.removeItem('brownie') } catch (e) {}//the same platform boundary as the set above
@@ -1249,12 +1248,12 @@ function brownieApply({action, envelope}) {//execute a response's command; priva
 }
 
 export async function openBrownie({envelope, browserHash}) {//open an arriving brownie envelope into its letter of notes, or false when none arrived--the pair to sealBrownie below
-	if (!hasText(envelope)) return false//no brownie sent, the common case; no letter, and the response will say nothing
+	if (!envelope) return false//no brownie sent, the common case; no letter, and the response will say nothing; plain truthiness, as anything else that arrived is for the open below to judge
 	let letter
 	try {
 		letter = await openEnvelope('Brownie.', envelope, {skipExpirationCheck: true})//decrypting proves the letter is authentic, stayed secret, and wasn't tampered with; the note expirations checked below are what govern the contents
 	} catch (e) { letter = {} }//an envelope that won't open--corruption, tampering, or sealed by an older shape of our own protocol; arrive empty, which the response turns into BrownieDelete., cleaning this browser up in one request
-	if (!(hasText(letter.browserHash) && hasTextSame(letter.browserHash, browserHash))) letter.notes = []//wipe the notes unless the sealed browserHash matches the request's; hasText guards hasTextSame, which tosses over a blank
+	if (!(isText(letter.browserHash) && hasTextSame(letter.browserHash, browserHash))) letter.notes = []//wipe the notes unless the sealed browserHash matches the request's; isText guards hasTextSame, which tosses over a blank
 	letter.notes = Array.isArray(letter.notes) ? letter.notes.filter(n => isInt1(n?.expiration) && Now() <= n.expiration) : []//every note must carry its own expiration, a positive integer epoch still in the future; expired and malformed notes are discarded here, so request code only ever sees live ones
 	return letter
 }
@@ -1492,8 +1491,8 @@ async function prepareLog(status, type, label, headline, watch) {
 	s = makeText(b)//prepare the body, stringified, s; deal with error objects, circular references, and methods
 	s = redactBeforeLogging(s)//mark out secrets; won't change the length, won't mess up the stringified format for datadog's parse
 	size = s.length//byte size of body, this is how datadog bills us
-	s = replaceOne(s,         '‹SIZE›', `‹${size}›`)//insert the length in the first line of the message
-	m = replaceOne(d.message, '‹SIZE›', `‹${size}›`)
+	s = s.replace(        '‹SIZE›', `‹${size}›`)//insert the length in the first line of the message
+	m = d.message.replace('‹SIZE›', `‹${size}›`)
 	l = m+' ➜ 🐶'//just for local output while developing, format onto multiple lines and end with an emoji
 	return {s, l}//return stringified s, and readable for local development l, forms
 }
@@ -1553,7 +1552,8 @@ export function addTurnstileHeadScript(head) {
 //used by trusted code in a worker for a nuxt api handler, to validate a turnstile token submitted with form data from an untrusted user
 export async function checkTurnstileToken(token, ip) {
 	if (!useTurnstileHere()) return
-	checkTextOld(token); checkTextOld(ip)
+	checkString(token); checkString(ip)//not checkText: cloudflare made the token and reported the ip, so their exact form isn't ours to judge
+	if (token.trim() == '' || ip.trim() == '') toss('type', {token, ip})//refuse only a blank, which cloudflare could never pass
 
 	//turn this true and deploy to demonstrate turnstile protection
 	if (false) token = 'Extra'+token//add some extra stuff at the start of the token to mess it up
@@ -1569,7 +1569,7 @@ export async function checkTurnstileToken(token, ip) {
 		task.response = await fetchProvider({url: Key('turnstile url, public'), options: {method: 'POST', body}})
 
 	} catch (e) { task.error = e }
-	if (!task.response?.success || !hasText(task.response?.hostname)) {
+	if (!task.response?.success || !task.response?.hostname) {//plain truthiness, not isText: the answer is cloudflare's, and we only note it names a hostname
 		logAudit('turnstile', {token, ip, task})//for third party messaging APIs, we audit success and failure; here just failure
 		toss('turnstile challenge failed', {token, ip, task})
 	}
@@ -1879,7 +1879,7 @@ function checkQueryCells(cells) {//check filter cells for the helpers that take 
 		if (isPlain(cell)) {
 			checkQueryTitle(title)//a path filter names its column the same way every other cell does
 			if (!Object.keys(cell).length) toss('query', {title, cell})//an empty object filters nothing, so a caller passing one is confused
-			for (let [key, value] of Object.entries(cell)) { checkQueryPathKey(key); checkTextOld(value) }//path filters compare the text ->> extracts, never blank, because an absent key is the blank
+			for (let [key, value] of Object.entries(cell)) { checkQueryPathKey(key); checkText(value) }//path filters compare the text ->> extracts, never blank, because an absent key is the blank
 		} else {
 			checkQueryCell(title, cell)
 		}

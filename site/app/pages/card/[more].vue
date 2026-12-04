@@ -35,7 +35,7 @@ onMounted(async () => {//only runs in browser, because document doesn't exist on
 		s = u.toString()
 	}
 	log(look(s))
-	if (hasText(s)) {
+	if (s) {
 		imageUrl = s
 		refSource.value = s
 		refFound.value = s

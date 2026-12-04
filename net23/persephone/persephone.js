@@ -7,7 +7,7 @@ Now, Time, inSeconds, Size, Limit,
 defined, toss, log, look,
 noop, test, ok,
 
-toBoolean, toTextOrBlank,
+toBoolean, toStringOrBlank,
 check,
 checkString, isString, checkText, isText,
 checkInt, isInt, checkInt0, isInt0, checkInt1, isInt1,
@@ -31,7 +31,6 @@ composeCookieName, composeCookieValue, parseCookieValue,
 
 //and also import these references
 Data,
-replaceAll, replaceOne,
 headerGetOne,
 checkEmail, checkPhone,
 
@@ -94,8 +93,8 @@ export async function bucketDynamicImport() {
 
 export async function sendMessage({provider, service, address, subjectText, messageText, messageHtml}) {
 	let sticker = ` ${Sticker()}.${provider}${service}`
-	messageText = replaceOne(messageText, 'STICKER', sticker)
-	messageHtml = replaceOne(messageHtml, 'STICKER', sticker)
+	messageText = messageText.replace('STICKER', sticker)
+	messageHtml = messageHtml.replace('STICKER', sticker)
 	let task = {name: 'message', provider, service, parameters: {address, subjectText, messageText, messageHtml}}
 	let t = Now()
 	try {
@@ -131,7 +130,7 @@ async function sendMessageAmazonEmail(task) {
 	const {SESClient, SendEmailCommand} = ses
 	let client = new SESClient({region: Key('amazon region, public')})
 	task.response = await client.send(new SendEmailCommand(task.request))//the aws sdk sets no request timeout, so a quiet provider waits for the lambda's own limit, and nothing runs after that
-	if (hasText(task.response.MessageId)) task.success = true
+	if (task.response.MessageId) task.success = true//plain truthiness, not isText: the id is amazon's, and we only note that one came back
 }
 async function sendMessageTwilioEmail(task) {
 	task.request = {
@@ -149,7 +148,7 @@ async function sendMessageTwilioEmail(task) {
 	if (
 		task.response.length &&
 		task.response[0].statusCode == 202 &&
-		hasText(headerGetOne(task.response[0].headers, 'x-message-id'))) task.success = true
+		headerGetOne(task.response[0].headers, 'x-message-id')) task.success = true//truthiness again, as an id that came back is all we ask
 }
 async function sendMessageAmazonPhone(task) {
 	task.request = {
@@ -160,7 +159,7 @@ async function sendMessageAmazonPhone(task) {
 	const {SNSClient, PublishCommand} = sns
 	let client = new SNSClient({region: Key('amazon region, public')})
 	task.response = await client.send(new PublishCommand(task.request))
-	if (hasText(task.response.MessageId)) task.success = true
+	if (task.response.MessageId) task.success = true//truthiness again, as an id that came back is all we ask
 }
 async function sendMessageTwilioPhone(task) {
 	task.request = {
@@ -171,7 +170,7 @@ async function sendMessageTwilioPhone(task) {
 	const {twilio} = await twilioDynamicImport()
 	let client = twilio(Key('twilio sid, secret'), Key('twilio auth, secret'))
 	task.response = await client.messages.create(task.request)
-	if (hasText(task.response.sid)) task.success = true
+	if (task.response.sid) task.success = true//truthiness again, as an id that came back is all we ask
 }
 /*
 A note on fetch, exceptions, catch and throw, JSON parsing and stringification, and controlling what we can.

@@ -16,7 +16,7 @@ const refDoing = ref(false)//true while either get or set are in flight
 
 const computedState = computed(() => {
 	if (refDoing.value) return 'ghost'//clicked button shows 'doing' via Button's internal state, other shows 'ghost'
-	return hasText(refMessage.value) ? 'ready' : 'ghost'
+	return refMessage.value.trim() ? 'ready' : 'ghost'//ready once the box holds more than spaces; trim only to ask, the message goes up as typed
 })
 
 async function clicked(action) {

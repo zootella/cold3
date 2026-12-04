@@ -33,7 +33,7 @@ async function doorHandleBelow({door, body, action, headers, browserHash}) {
 
 		await recordHit({//the origin, ip, geography, and agent ride on the door above, so the hit names only what the page told us
 			browserHash,
-			userTag: toTextOrBlank(r.browser.user?.userTag),
+			userTag: toStringOrBlank(r.browser.user?.userTag),
 			graphics: isPlain(r.page.graphics) ? r.page.graphics : {},//the renderer and vendor, the page's word; the body is untrusted, and a post without them records a hit that knows less rather than failing
 		})
 
@@ -44,8 +44,8 @@ async function doorHandleBelow({door, body, action, headers, browserHash}) {
 			d3: -1, d4: -1, d5: -1,//the delay table has room to grow
 			origin: door.origin,
 			browserHash,
-			userTag: toTextOrBlank(r.browser.user?.userTag),
-			ipText: toTextOrBlank(r.worker.ip),
+			userTag: toStringOrBlank(r.browser.user?.userTag),
+			ipText: toStringOrBlank(r.worker.ip),
 		})
 
 		//trying to do things like the above two in parallel with keepPromise, you were getting 4s delays on the page, "gave up waiting" errors in datadog, and 409 (Conflict) errors in supabase dashboard logs. so, you're going to do things one at a time from now on. but still, this is worrysome
