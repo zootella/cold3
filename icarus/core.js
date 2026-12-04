@@ -3,7 +3,7 @@ import {//from level0
 noop, test, ok, bad,
 Now, sayTick,
 toss, log, commas,
-checkIntOld, checkInt0, checkInt1, checkTextOld, hasText, checkTextOrBlank, isNumerals, textToInt,
+checkIntOld, checkInt0, checkInt1, checkTextOld, hasText, checkTextOrBlank, checkString, isNumerals, textToInt,
 mulberryData,
 checkNumerals,
 _customErrorKeys,
@@ -206,13 +206,13 @@ ttd march2025
 []have a test that shows .slice safely going off the edge
 */
 export function cut(s, t) {
-	checkTextOrBlank(s); checkTextOld(t)
+	checkString(s); checkTextOld(t)
 	const i = s.indexOf(t)
 	if (i == -1) return {found: false, before: s, tag: '', after: ''}
 	else         return {found: true,  before: s.slice(0, i), tag: s.slice(i, i + t.length), after: s.slice(i + t.length)}
 }
 export function cutLast(s, t) {
-	checkTextOrBlank(s); checkTextOld(t)
+	checkString(s); checkTextOld(t)
 	const i = s.lastIndexOf(t)
 	if (i == -1) return {found: false, before: s, tag: '', after: ''}
 	else         return {found: true,  before: s.slice(0, i), tag: s.slice(i, i + t.length), after: s.slice(i + t.length)}

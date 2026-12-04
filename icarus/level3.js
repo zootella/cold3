@@ -19,7 +19,7 @@ random32,
 import {//from level0
 Now, sayDate, sayTick,
 log, logTo, noop, test, ok, toss,
-textToInt, hasText, checkTextOld, checkTextOrBlank,
+textToInt, hasText, checkTextOld, checkTextOrBlank, checkString,
 checkIntOld, checkInt, checkInt0, checkInt1, roundDown,
 isInSimulationMode, ageNow,
 } from './level0.js'
@@ -1104,7 +1104,7 @@ export async function credentialRows(cells) { return await queryGet('credential_
 
 export async function credentialSet({userTag, type, event, f0 = '', f1 = '', f2 = '', hash = '', json = {}}) {
 	checkTag(userTag); checkTextOld(type); checkEvent(event)//these three are required, everything else is optional; event is a tag like 'Proven.'
-	checkTextOrBlank(f0); checkTextOrBlank(f1); checkTextOrBlank(f2)
+	checkString(f0); checkString(f1); checkString(f2)
 	checkHashOrBlank(hash)//the row's one meaningful hash, or blank; json is guarded below by level2's isPlain check on the cell
 	await queryAddRow({table: 'credential_table', row: {
 		user_tag: userTag,
@@ -1165,7 +1165,7 @@ ALTER TABLE delay_table ENABLE ROW LEVEL SECURITY;
 export async function recordDelay({task, d1, d2, d3, d4, d5, origin, browserHash, userTag, ipText}) {
 	checkTextOld(task)
 	for (let d of [d1, d2, d3, d4, d5]) { checkInt(d); if (d < -1) toss('bounds', {d}) }
-	checkTextOld(origin); checkHash(browserHash); checkTagOrBlank(userTag); checkTextOrBlank(ipText);
+	checkTextOld(origin); checkHash(browserHash); checkTagOrBlank(userTag); checkString(ipText);
 	await queryAddRow({table: 'delay_table', row: {
 		task_text: task,
 		d1, d2, d3, d4, d5,
@@ -1333,7 +1333,7 @@ function _ledgerRow(e, now) {//check one record and shape it as a ledger_table r
 	checkAction(action); checkActionOrBlank(event); checkActionOrBlank(provider); checkHash(browserHash)
 	checkTagOrBlank(userTag); checkHashOrBlank(hash); checkTagOrBlank(tag); checkPlain(json); checkPlain(browser)
 	checkInt(duration); if (duration < -1) toss('bounds', {duration})
-	checkTag(door.tag); checkTextOrBlank(door.ip); checkTextOrBlank(door.origin); checkPlain(door.geography); checkPlain(door.browser)//what the ledger requires of the door above it, beyond the browser hash checked above: every door mints a tag, a worker door has all four of the rest, a lambda door has none of them, and a test door is whatever the test made
+	checkTag(door.tag); checkString(door.ip); checkString(door.origin); checkPlain(door.geography); checkPlain(door.browser)//what the ledger requires of the door above it, beyond the browser hash checked above: every door mints a tag, a worker door has all four of the rest, a lambda door has none of them, and a test door is whatever the test made
 	return {
 		row_tick: now,
 		wrapper_hash: wrapper.hash,
@@ -1451,7 +1451,7 @@ export async function settingReadInt(name, defaultValue) {
 }
 export async function settingRead(name, defaultValue) {
 	let defaultValueText = defaultValue+''
-	checkTextOld(name); checkTextOrBlank(defaultValueText)
+	checkTextOld(name); checkString(defaultValueText)
 	let rows = await queryGet('settings_table', {setting_name_text: name})
 	let row = rows[0]//unique index guarantees 0 or 1 visible rows per setting name
 	if (!row) {
@@ -1463,7 +1463,7 @@ export async function settingRead(name, defaultValue) {
 
 export async function settingWrite(name, value) {//no ledger row: settings_table holds the demo counter and nothing about a user
 	let valueText = value+''
-	checkTextOld(name); checkTextOrBlank(valueText)
+	checkTextOld(name); checkString(valueText)
 	let rows = await queryUpdate('settings_table', {where: {setting_name_text: name}, set: {setting_value_text: valueText}})//edit the setting's row in place
 	if (!rows.length) await queryAddRow({table: 'settings_table', row: {setting_name_text: name, setting_value_text: valueText}})//no row of that name yet, so create one with the given name and value
 }
