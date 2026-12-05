@@ -3,7 +3,7 @@ import {
 Sticker,
 Now, Time, inSeconds, Limit,
 toss, log,
-checkText, hasTextSame,
+checkText, sameText,
 Tag, checkTag,
 Key, doorLambda,
 sealEnvelope, openEnvelope,
@@ -128,7 +128,7 @@ async function uploadHandleBelow({door, body, action}) {
 		//tag's tale 3/4: page sends tag, Lambda verifies it matches key, seals in bucketEnvelope
 		let keyParts = key.split('/')//key format: upload/<tag>
 		let keyTag = keyParts.length >= 2 ? keyParts[1] : ''
-		if (!hasTextSame(tag, keyTag)) toss('tag mismatch', {tag, keyTag, key})//page can't claim a different tag than what Lambda embedded in the key
+		if (!sameText(tag, keyTag)) toss('tag mismatch', {tag, keyTag, key})//page can't claim a different tag than what Lambda embedded in the key
 
 		//get the file from S3
 		let response = await client.send(new GetObjectCommand({Bucket, Key: key}))

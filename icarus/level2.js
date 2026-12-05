@@ -4,8 +4,8 @@ wrapper,
 } from './wrapper.js'
 import {//from core
 Time, inSeconds, textToTick,
-say, look, defined, checkTextSame, hasTextSame,
-Tag, checkTag, hasTag,
+say, look, defined, checkSameText, sameText,
+Tag, checkTag, isTag,
 Data, encryptSymmetric, encryptData, decryptData, hash_length, hashText, hmacSign,
 makePlain, makeObject, makeText, isPlain,
 randomBetween,
@@ -350,7 +350,7 @@ export function parseCookieValue(value) {
 		value.length == cookie_value_warning.length+Limit.tag &&//length looks correct,
 		value.startsWith(cookie_value_warning)) {//and prefix is intact,
 		let tag = value.slice(-Limit.tag)//slice out the tag at the end of the cookie value
-		if (hasTag(tag)) {//and check it before we return it
+		if (isTag(tag)) {//and check it before we return it
 			return tag
 		}
 	}
@@ -389,7 +389,7 @@ export async function openEnvelope(action, envelope, options) {
 	let letter = await symmetric.decryptObject(envelope)//security check 0: letter was sealed by us earlier, was secret from holders, and could not have been tampered with (but remember, it could be moved, or replayed!)
 
 	//security check 1: letters must have actions, and the action we found in the letter must match what we were given as expected
-	checkTextSame(action, letter.action)
+	checkSameText(action, letter.action)
 	//security check 2: letters must have expiration ticks written in them
 	checkInt1(letter.expiration)
 	//security check 3: unless instructed to skip, toss if the letter has expired
@@ -402,7 +402,7 @@ export async function openEnvelope(action, envelope, options) {
 	}
 	//security check 4: if caller, trusted server code, provided the trusted browserHash in options, require letter's to match
 	if (options?.browserHash) {
-		if (!hasTextSame(options.browserHash, letter.browserHash)) toss('transplanted', {action, envelope, options})
+		if (!sameText(options.browserHash, letter.browserHash)) toss('transplanted', {action, envelope, options})
 	}
 	return letter
 }
@@ -645,7 +645,7 @@ export async function doorLambda(method, {
 			door = await doorLambdaOpen({from, method, lambdaEvent, lambdaContext})
 			await doorLambdaCheck({door, actions})
 			if (door.from == 'Worker.') door.browserHash = door.letter.browserHash//the browser the worker was serving, from the sealed letter, so a ledger row written below names it as the worker's rows do
-			if (door.from == 'Worker.' && hasTag(door.letter.tag)) door.tag = door.letter.tag//and the request it is serving, so the rows we write here gather with the ones it wrote; a letter without a tag, which is what an older worker sends during a deploy, leaves the tag this door minted
+			if (door.from == 'Worker.' && isTag(door.letter.tag)) door.tag = door.letter.tag//and the request it is serving, so the rows we write here gather with the ones it wrote; a letter without a tag, which is what an older worker sends during a deploy, leaves the tag this door minted
 			response = await doorAsyncLocalStorageRun(door, () => doorHandleBelow({
 				door,
 				query: door.query,//lambda GET not in use, but here for the future, ttd november2025
@@ -1253,7 +1253,7 @@ export async function openBrownie({envelope, browserHash}) {//open an arriving b
 	try {
 		letter = await openEnvelope('Brownie.', envelope, {skipExpirationCheck: true})//decrypting proves the letter is authentic, stayed secret, and wasn't tampered with; the note expirations checked below are what govern the contents
 	} catch (e) { letter = {} }//an envelope that won't open--corruption, tampering, or sealed by an older shape of our own protocol; arrive empty, which the response turns into BrownieDelete., cleaning this browser up in one request
-	if (!(isText(letter.browserHash) && hasTextSame(letter.browserHash, browserHash))) letter.notes = []//wipe the notes unless the sealed browserHash matches the request's; isText guards hasTextSame, which tosses over a blank
+	if (!(isText(letter.browserHash) && sameText(letter.browserHash, browserHash))) letter.notes = []//wipe the notes unless the sealed browserHash matches the request's; isText guards sameText, which tosses over a blank
 	letter.notes = Array.isArray(letter.notes) ? letter.notes.filter(n => isInt1(n?.expiration) && Now() <= n.expiration) : []//every note must carry its own expiration, a positive integer epoch still in the future; expired and malformed notes are discarded here, so request code only ever sees live ones
 	return letter
 }

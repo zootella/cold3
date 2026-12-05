@@ -20,7 +20,7 @@ async function doorHandleBelow({door, body, action, browserHash}) {
 	// 🟠 Permission
 	} else if (action == 'MediaUploadPermission.') {//a page is asking permission to use the /upload lambda; we grant an envelope if they submitted the correct password, ttd january
 
-		if (hasTextSame(body.hash, Key('upload demonstration password hash, private'))) {
+		if (sameText(body.hash, Key('upload demonstration password hash, private'))) {
 			return {
 				success: true,
 				permissionEnvelope: await sealEnvelope('UploadPermission.', Limit.mediaUpload, {}),

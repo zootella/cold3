@@ -762,8 +762,8 @@ export function Tag() {//generate a new universally unique double-clickable tag 
 
 //make sure a tag is exactly 21 letters and numbers, for the database
 export function checkTagOrBlank(s) { if (s === ''); else checkTag(s); return s }
-export function checkTag(s) { if (!hasTag(s)) toss('data', {s}); return s }//return to pass valid tag through
-export function hasTag(s) {
+export function checkTag(s) { if (!isTag(s)) toss('data', {s}); return s }//return to pass valid tag through
+export function isTag(s) {
 	return (
 		typeof s == 'string' &&
 		s.length == tagLength &&
@@ -771,11 +771,11 @@ export function hasTag(s) {
 	)
 }
 test(() => {
-	ok( hasTag('AgKxru95C7jFp5iPuK9O7'))
-	ok(!hasTag('AgKxru95C7jFp5iPuK9O7b'))//too long
-	ok(!hasTag('AgKxru95C7jFp5iPuK9_7'))//invalid character
+	ok( isTag('AgKxru95C7jFp5iPuK9O7'))
+	ok(!isTag('AgKxru95C7jFp5iPuK9O7b'))//too long
+	ok(!isTag('AgKxru95C7jFp5iPuK9_7'))//invalid character
 
-	ok(!hasTag(''))
+	ok(!isTag(''))
 	checkTagOrBlank('')
 	checkTagOrBlank('21j3i1DJMw6JPkxYgTt1B')
 })
@@ -907,8 +907,8 @@ noop(() => {//fuzz test
 //  \__|_|_| |_| |_|\___|  \__,_|\__|\__\__,_|\___|_|\_\
 //                                                      
 
-export function checkTextSame(s1, s2) { if (!hasTextSame(s1, s2)) toss('same', {s1, s2}) }
-export function hasTextSame(s1, s2) {
+export function checkSameText(s1, s2) { if (!sameText(s1, s2)) toss('same', {s1, s2}) }
+export function sameText(s1, s2) {
 	checkString(s1); checkString(s2)//not checkText, because these can be secrets, where a space at either end is content
 	if (s1.trim() == '' || s2.trim() == '') toss('type')//return false on different, but *throw* on a blank, so two missing values never match
 
@@ -932,10 +932,10 @@ export function hasTextSame(s1, s2) {
 	return differences == 0//report true if we found zero differences
 }
 test(() => {
-	ok(hasTextSame('password12345', 'password12345'))
-	ok(!hasTextSame('password12345', 'Password12345'))//case difference
-	ok(!hasTextSame('password12345', 'password12345x'))//extra letter
-	ok(!hasTextSame('password12345', 'password12345 '))//trailing space; this is why we length prefix
+	ok(sameText('password12345', 'password12345'))
+	ok(!sameText('password12345', 'Password12345'))//case difference
+	ok(!sameText('password12345', 'password12345x'))//extra letter
+	ok(!sameText('password12345', 'password12345 '))//trailing space; this is why we length prefix
 })
 
 //  _               _     

@@ -153,7 +153,7 @@ function middlewareCookie(workerEvent) {
 	value = getCookie(workerEvent, composeCookieName())//get the cookie where we may have previously tagged this browser
 	valueTag = parseCookieValue(value)
 
-	if (hasTag(valueTag)) {//if the above steps got a valid tag
+	if (isTag(valueTag)) {//if the above steps got a valid tag
 		browserTag = valueTag//use the existing browser tag
 		//log(`read ${browserTag} 🍪`)
 	} else {//otherwise, make and use a new browser tag

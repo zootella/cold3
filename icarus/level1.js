@@ -5,7 +5,7 @@ wrapper,
 import {//from core
 Time, inSeconds, Size,
 say, look, defined,
-tagLength, Tag, checkTagOrBlank, checkTag, hasTag,
+tagLength, Tag, checkTagOrBlank, checkTag, isTag,
 Bin, Data, checkSizeStartEnd, randomBetween,
 cut,
 fraction, exponent, int, big,
@@ -565,29 +565,29 @@ export function validatePost(raw, limit) {//returns an array of paragraphs
 //  \__,_|\___|\__|_|\___/|_| |_|
 //                               
 
-export function checkAction(action) { if (!hasAction(action)) toss('form', {action}) }
-export function checkActions({action, actions}) { if (actions?.length && !hasActions({action, actions})) toss('form', {action, actions}) }//optional convenience for api endpoint code; only checks if actions list is provided
-export function checkActionOrBlank(action) { if (!hasActionOrBlank(action)) toss('form', {action}) }
-function hasAction(action) {
+export function checkAction(action) { if (!isAction(action)) toss('form', {action}) }
+export function checkActions({action, actions}) { if (actions?.length && !isActions({action, actions})) toss('form', {action, actions}) }//optional convenience for api endpoint code; only checks if actions list is provided
+export function checkActionOrBlank(action) { if (!isActionOrBlank(action)) toss('form', {action}) }
+function isAction(action) {
 	return isText(action) && /^[A-Z][A-Za-z0-9]*\.$/.test(action)
 }
-function hasActionOrBlank(action) { return action === '' || hasAction(action) }//a cell that names a tag when there is one to name, and is blank when there isn't; === because 0 and false are not the blank
-function hasActions({action, actions}) {
-	return hasAction(action) && actions.length && actions.includes(action)
+function isActionOrBlank(action) { return action === '' || isAction(action) }//a cell that names a tag when there is one to name, and is blank when there isn't; === because 0 and false are not the blank
+function isActions({action, actions}) {
+	return isAction(action) && actions.length && actions.includes(action)
 }
 test(() => {
-	ok(!hasAction(''))
-	ok(!hasAction('Go'))//period required
-	ok(hasAction('Go.'))
-	ok(hasAction('Go2.'))//number is fine
+	ok(!isAction(''))
+	ok(!isAction('Go'))//period required
+	ok(isAction('Go.'))
+	ok(isAction('Go2.'))//number is fine
 
-	ok(hasActionOrBlank(''))//blank passes, because blank is what a cell holds when there's no tag to name
-	ok(hasActionOrBlank('Go.'))
-	ok(!hasActionOrBlank('Go'))//anything else is still held to the tag shape
-	ok(!hasActionOrBlank(0))//and neither 0 nor false is the blank
+	ok(isActionOrBlank(''))//blank passes, because blank is what a cell holds when there's no tag to name
+	ok(isActionOrBlank('Go.'))
+	ok(!isActionOrBlank('Go'))//anything else is still held to the tag shape
+	ok(!isActionOrBlank(0))//and neither 0 nor false is the blank
 
-	ok(hasActions({action: 'Action2.', actions: ['Action1.', 'Action2.']}))
-	ok(!hasActions({action: 'Action3.', actions: ['Action1.', 'Action2.']}))//named but missing
+	ok(isActions({action: 'Action2.', actions: ['Action1.', 'Action2.']}))
+	ok(!isActions({action: 'Action3.', actions: ['Action1.', 'Action2.']}))//named but missing
 })
 
 //             _ _     _       _       

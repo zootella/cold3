@@ -1,6 +1,6 @@
 
 import {
-hasTextSame,
+sameText,
 validateName, checkAction, checkNumerals, validateEmailOrPhone,
 credentialBrowserGet, credentialBrowserSet, credentialBrowserRemove,
 credentialNameCheck, credentialNameSet, credentialNameGet, credentialNameRemove,
@@ -140,7 +140,7 @@ async function doorHandleBelow({door, body, action, browserHash}) {
 			//if user has a password, verify current password before allowing change
 			let existing = await credentialPasswordGet({userTag: user.userTag})
 			if (existing) {
-				if (!body.currentHash || !hasTextSame(body.currentHash, existing.hash)) {
+				if (!body.currentHash || !sameText(body.currentHash, existing.hash)) {
 					return {success: false, outcome: 'WrongPassword.'}
 				}
 			}

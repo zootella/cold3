@@ -5,8 +5,8 @@ wrapper,
 import {//from core
 Time, inSeconds,
 say, look, defined,
-Tag, hasTag, checkTagOrBlank, checkTag,
-Data, decryptData, hash_size, hasTextSame,
+Tag, isTag, checkTagOrBlank, checkTag,
+Data, decryptData, hash_size, sameText,
 hmacSign,
 checkHash, checkHashOrBlank, hashText, hashObject, given,
 totpEnroll, totpValidate, totpGenerate, checkTotpCode, checkTotpSecret, totpConstants,
@@ -406,7 +406,7 @@ export async function credentialPasswordVerify({raw, hash}) {
 	let v = validateName(raw, Limit.name); if (!v.ok) return false//not a name at all, so not anyone's, and nothing worth a row
 	let nameRecord = await credentialNameGet({f0: v.f0})
 	let password = nameRecord ? await credentialPasswordGet({userTag: nameRecord.userTag}) : false
-	if (password && hasTextSame(hash, password.hash)) return {userTag: nameRecord.userTag}
+	if (password && sameText(hash, password.hash)) return {userTag: nameRecord.userTag}
 	await ledgerAdd({action: 'Password.', event: 'Refused.', json: {name: {f0: v.f0, f1: v.f1, f2: v.f2}, outcome: nameRecord ? 'WrongPassword.' : 'UnknownName.'}})//no user is signed in at the browser that asked, so user_tag_text stays blank and the name asked for rides json; the page hears only InvalidCredentials., so a stranger can't learn which names exist, but the ledger keeps the difference
 	return false
 }
@@ -698,7 +698,7 @@ export async function credentialWalletProve2({userTag, address, message, signatu
 
 	//find the challenge this message answers, by the nonce inside it
 	let parsed = viem_siwe.parseSiweMessage(message)//never throws: garbage parses to an empty object, and an edited message to whatever was typed into it
-	if (!hasTag(parsed.nonce)) return await refuse('BadSignature.')//the boundary check on text the page sent, so a broken message gets this answer rather than a toss from the query helper below; the lookup is what proves the nonce is ours
+	if (!isTag(parsed.nonce)) return await refuse('BadSignature.')//the boundary check on text the page sent, so a broken message gets this answer rather than a toss from the query helper below; the lookup is what proves the nonce is ours
 	let challenges = await credentialRows({user_tag: userTag, type_text: 'Ethereum.', f0_text: v.f0, event_text: 'Challenged.', json: {nonce: parsed.nonce}})//this user's challenge for this address under this nonce; by the nonce rather than newest, so two tabs proving one address each find their own
 	let challenge = challenges[0]
 	if (!challenge || Now() >= challenge.row_tick + Limit.expirationUser) return await refuse('Expired.')//no live challenge: a nonce we never issued, or issued to someone else, or past its twenty minutes, or already spent; every way, start over
@@ -1092,11 +1092,11 @@ ALTER TABLE credential_table ENABLE ROW LEVEL SECURITY;  -- zero policies: defau
 export async function credentialGet({userTag}) {//get all the credential information about the given user
 	//ttd november2025
 }
-export function hasEvent(event) { return event == 'Challenged.' || event == 'Proven.' }//true for the two stages a credential row can be in, a flow in flight or a credential held, and nothing else
-export function checkEvent(event) { if (!hasEvent(event)) toss('check', {event}) }
+export function isEvent(event) { return event == 'Challenged.' || event == 'Proven.' }//true for the two stages a credential row can be in, a flow in flight or a credential held, and nothing else
+export function checkEvent(event) { if (!isEvent(event)) toss('check', {event}) }
 test(() => {
-	ok(hasEvent('Challenged.') && hasEvent('Proven.'))
-	ok(!hasEvent('Mentioned.') && !hasEvent('Validated.') && !hasEvent('proven.') && !hasEvent('') && !hasEvent(4))//a mention is a ledger row, never a credential row
+	ok(isEvent('Challenged.') && isEvent('Proven.'))
+	ok(!isEvent('Mentioned.') && !isEvent('Validated.') && !isEvent('proven.') && !isEvent('') && !isEvent(4))//a mention is a ledger row, never a credential row
 })
 
 //every credential_table row matching cells, newest first: the read every credential function starts from, and the grid tests read through it too

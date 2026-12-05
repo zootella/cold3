@@ -140,7 +140,7 @@ async function mount() {
 		})
 
 		//ttd january, at this point the page can compare the hashes, but not sure if we do this or not
-		if (!(hasTextSame(upload.tipHash, task.tipHash) && hasTextSame(upload.pieceHash, task.pieceHash))) log('hash mismatch, ttd january')
+		if (!(sameText(upload.tipHash, task.tipHash) && sameText(upload.pieceHash, task.pieceHash))) log('hash mismatch, ttd january')
 	})
 }
 

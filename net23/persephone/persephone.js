@@ -12,11 +12,11 @@ check,
 checkString, isString, checkText, isText,
 checkInt, isInt, checkInt0, isInt0, checkInt1, isInt1,
 intToText, textToInt, commas,
-checkTextSame, hasTextSame,
+checkSameText, sameText,
 makePlain, makeObject, makeText,
 safefill, deindent,
 
-Tag, hasTag, checkTag, checkTagOrBlank,
+Tag, isTag, checkTag, checkTagOrBlank,
 checkHash,
 
 dog, logAudit, logAlert,
