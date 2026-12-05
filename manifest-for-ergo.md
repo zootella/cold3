@@ -99,11 +99,12 @@ PBKDF2 over SHA-256, counted in cycles of a fixed number of iterations. Before t
 In ergo, `passwordHash` takes the number of iterations directly rather than a count of cycles. The cycle is a convenience icarus keeps above ergo, multiplying before it calls. It also refuses a blank password by ergo's own `trim`, as `sameText` does.
 
 ```js
+async function createKey()
 export async function encryptData(keyData, plainData)
 export async function decryptData(keyData, cipherData)
 ```
 
-AES-256-GCM. Each encryption draws a fresh 12 byte value and keeps it in front of the ciphertext, so decrypting needs only the key and the one piece of data. icarus's sealed envelopes ride on these. The function that makes a new key, `createKey`, is private in icarus.
+AES-256-GCM. Each encryption draws a fresh 12 byte value and keeps it in front of the ciphertext, so decrypting needs only the key and the one piece of data. icarus's sealed envelopes ride on these. A key is 32 bytes in a Data. `createKey` asks the platform for a new one, and is private in icarus, used only to make the keys the application keeps as secrets.
 
 In Python, ergo will use the `cryptography` package for this and for the curves, and RustCrypto's packages in Rust. Go needs nothing new.
 
@@ -173,6 +174,8 @@ icarus rebuilt them on December 5, 2026, so ergo can take them as they are:
 - The pepper, the nonce's size, the difficulty, the quantity, and how long a ticket lasts are parameters, with icarus's choices as their defaults.
 - The caller holds the set of spent tickets and passes it in. Validating looks for a ticket's nonce there and leaves it there only when the ticket is good.
 - The mining is split from the drawing. `hashCashMine` draws a random nonce and times the work. A private function beneath it, `_hashCashSolve`, does the work as a function of its inputs, taking the smallest solution to each puzzle, so the same nonce always mines the same ticket. icarus's test pins one whole ticket that way.
+
+Three private functions come with these: `_hashCashSolve`, `_hashCashWins`, which answers whether one solution wins one puzzle, and `countLeadingZeros`.
 
 A ticket is text: the pepper, the nonce in base 62, the time, the difficulty, the quantity, and then each solution, all separated by periods. Each puzzle hashes those first five parts, then the puzzle's number, then its solution.
 
