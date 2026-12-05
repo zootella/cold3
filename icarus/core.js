@@ -1016,18 +1016,42 @@ test(() => {
 // | .__/ \__,_|___/___/ \_/\_/ \___/|_|  \__,_|
 // |_|                                          
 
-export function passwordStrength(s) {//simple password strength meter
+export function passwordBits(s) {//roughly how many bits of strength a password has, from the variety of its characters and its length; the caller decides how many is enough
+	checkString(s)
 	let pool = (
 		(/[a-z]/.test(s) ? 26 : 0) +
 		(/[A-Z]/.test(s) ? 26 : 0) +
 		(/[0-9]/.test(s) ? 10 : 0) +
 		(/[^a-zA-Z0-9]/.test(s) ? 12 : 0))//we assume a dozen different likely "special characters" like ~!@#$...
-	let entropy = s.length * Math.log2(pool || 1)//each character could be any in the pool; total possibilities is pool^length; log2 of that gives bits
-	if (entropy < 50) return 'Weak'
-	if (entropy < 65) return 'Fair'
-	if (entropy < 80) return 'Strong'
+	return Math.floor(s.length * Math.log2(pool || 1))//each character could be any in the pool; total possibilities is pool^length; log2 of that gives bits, rounded down to a whole number
+}
+export function passwordStrength(s) {//simple password strength meter, saying in a word what passwordBits counts
+	let bits = passwordBits(s)
+	if (bits < 50) return 'Weak'
+	if (bits < 65) return 'Fair'
+	if (bits < 80) return 'Strong'
 	return 'Very Strong'//note we correctly rate a long simple password like https://www.eff.org/dice unlike everyone else
 }
+test(() => {
+	ok(passwordBits('') == 0)//nothing typed is no strength at all
+	ok(passwordBits('a') == 4)//one lowercase letter is one of 26, and log2(26) is 4.7, which rounds down
+
+	ok(passwordBits('password') == 37)//eight lowercase letters
+	ok(passwordBits('Password') == 45)//one capital widens the pool for every character
+	ok(passwordBits('Password1') == 53)//a numeral widens it again, and the password is one longer
+	ok(passwordBits('Password1!') == 62)//and so does anything that isn't a letter or a numeral
+	ok(passwordBits('12345678') == 26)//only numerals is a small pool
+
+	ok(passwordBits('correct horse battery staple') == 146)//length counts for more than variety
+
+	ok(passwordStrength('password') == 'Weak')
+	ok(passwordStrength('Password1') == 'Fair')//53 bits, past the 50 that ends weak
+	ok(passwordStrength('Tr0ub4dor&3') == 'Strong')//68 bits
+	ok(passwordStrength('correct horse battery staple') == 'Very Strong')
+
+	ok(passwordStrength('aaaaaaaaaaa') == 'Fair')//51 bits, just over the first line
+	ok(passwordStrength('aaaaaaaaaaaaaa') == 'Strong')//65 bits, exactly on the second line, which belongs to the stronger word
+})
 export function liveBox(s) {//move to another level by moving this, as well as the export in index.js
 	//return passwordStrength(s)
 }
