@@ -25,7 +25,7 @@ isInSimulationMode, ageNow,
 import {//from level1
 Limit, checkName, validateName,
 bundleValid, validateEmail, validateEmailOrPhone,
-checkAction, checkActionOrBlank, viemDynamicImport,
+check, checkAction, checkActionOrBlank, viemDynamicImport,
 } from './level1.js'
 import {//from level2
 Sticker, stickerParts, isLocal, isCloud,
@@ -265,7 +265,7 @@ export async function credentialOtpSend({v, provider, userTag}) {
 
 //the user entered a code on the page, which could be right or wrong
 export async function credentialOtpEnter({tag, guess, userTag}) {
-	checkTag(userTag); checkTag(tag)//as at send, the endpoint resolved the signed-in user before calling us; the tag is the page's handle on the enter box she typed into, learned from the snapshot
+	check({Tag: [userTag, tag]})//as at send, the endpoint resolved the signed-in user before calling us; the tag is the page's handle on the enter box she typed into, learned from the snapshot
 
 	//find the challenge: this user's visible challenged row carrying this tag; starting from the user is what keeps a housemate's guess at her box from finding anything
 	let challenge = (await credentialRows({user_tag: userTag, event_text: 'Challenged.', json: {tag}}))[0]
@@ -889,7 +889,7 @@ v throughout is the result of validateEmailOrPhone, carrying the three forms and
 */
 
 export async function credentialOtpHolder({type, f0}) {//which user, if any, has proven they control this address?
-	checkText(type); checkText(f0)
+	check({Text: [type, f0]})
 	let rows = await credentialRows({type_text: type, f0_text: f0, event_text: 'Proven.'})
 	let row = rows[0]
 	if (row) return {userTag: row.user_tag}
@@ -1104,7 +1104,7 @@ export async function credentialRows(cells) { return await queryGet('credential_
 
 export async function credentialSet({userTag, type, event, f0 = '', f1 = '', f2 = '', hash = '', json = {}}) {
 	checkTag(userTag); checkText(type); checkEvent(event)//these three are required, everything else is optional; event is a tag like 'Proven.'
-	checkString(f0); checkString(f1); checkString(f2)
+	check({String: [f0, f1, f2]})
 	checkHashOrBlank(hash)//the row's one meaningful hash, or blank; json is guarded below by level2's isPlain check on the cell
 	await queryAddRow({table: 'credential_table', row: {
 		user_tag: userTag,
@@ -1165,7 +1165,7 @@ ALTER TABLE delay_table ENABLE ROW LEVEL SECURITY;
 export async function recordDelay({task, d1, d2, d3, d4, d5, origin, browserHash, userTag, ipText}) {
 	checkText(task)
 	for (let d of [d1, d2, d3, d4, d5]) { checkInt(d); if (d < -1) toss('bounds', {d}) }
-	checkText(origin); checkHash(browserHash); checkTagOrBlank(userTag); checkString(ipText);
+	check({Text: [origin], Hash: [browserHash], TagOrBlank: [userTag], String: [ipText]})
 	await queryAddRow({table: 'delay_table', row: {
 		task_text: task,
 		d1, d2, d3, d4, d5,
@@ -1330,10 +1330,10 @@ function _ledgerRow(e, now) {//check one record and shape it as a ledger_table r
 		json = {},//everything else about what happened, kept as data a later reader can query and read back
 		browser = door.browser,//the browser's account of itself, the door's agent string unless the record extends it, as a hit does with what the page said about its graphics
 	} = e
-	checkAction(action); checkActionOrBlank(event); checkActionOrBlank(provider); checkHash(browserHash)
-	checkTagOrBlank(userTag); checkHashOrBlank(hash); checkTagOrBlank(tag); checkPlain(json); checkPlain(browser)
+	check({Action: [action], ActionOrBlank: [event, provider], Hash: [browserHash]})
+	check({TagOrBlank: [userTag, tag], HashOrBlank: [hash], Plain: [json, browser]})
 	checkInt(duration); if (duration < -1) toss('bounds', {duration})
-	checkTag(door.tag); checkString(door.ip); checkString(door.origin); checkPlain(door.geography); checkPlain(door.browser)//what the ledger requires of the door above it, beyond the browser hash checked above: every door mints a tag, a worker door has all four of the rest, a lambda door has none of them, and a test door is whatever the test made
+	check({Tag: [door.tag], String: [door.ip, door.origin], Plain: [door.geography, door.browser]})//what the ledger requires of the door above it, beyond the browser hash checked above: every door mints a tag, a worker door has all four of the rest, a lambda door has none of them, and a test door is whatever the test made
 	return {
 		row_tick: now,
 		wrapper_hash: wrapper.hash,

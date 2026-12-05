@@ -5,19 +5,19 @@ wrapper,
 import {//from core
 Time, inSeconds, Size,
 say, look, defined,
-tagLength, Tag, checkTagOrBlank, checkTag, isTag,
+tagLength, Tag, checkTagOrBlank, isTagOrBlank, checkTag, isTag,
 Bin, Data, checkSizeStartEnd, randomBetween,
 cut,
 fraction, exponent, int, big,
-hash_size, hash_length, hashText, given,
-makePlain, makeObject, makeText,
+hash_size, hash_length, hashText, isHash, isHashOrBlank, given,
+makePlain, makeObject, makeText, isPlain,
 totpValidate,
 safefill, deindent,
 prefix1, prefix2,
 } from './core.js'
 import {//from level0
 Now, sayDate, sayTick,
-noop, test, ok, toss, checkInt, checkInt0, isText,
+noop, test, ok, toss, checkInt, checkInt0, isText, isString, isInt, isInt0, isInt1,
 checkNumerals, takeNumerals,
 log,
 checkText,
@@ -431,7 +431,7 @@ add that check to the other checkSomething editions
 
 //a cheat to bundle the validation trio into a v object, when it's from the database, so you don't need to check it
 export function bundleValid({f0, f1, f2}) {
-	checkText(f0); checkText(f1); checkText(f2)//sanity check, even though you don't know what these are or what's valid for them, bundle, at least, needs them all to be something
+	check({Text: [f0, f1, f2]})//sanity check, even though you don't know what these are or what's valid for them, bundle, at least, needs them all to be something
 	return {ok: true, f0, f1, f2, bundled: true}//ok true means treat it as valid, but also bundled true indicates didn't pass through a validate function
 }
 //ttd march2025, is this a good idea? you're tried of typing out the three forms everywhere, and v could mean object from validate function
@@ -588,6 +588,42 @@ test(() => {
 
 	ok(isActions({action: 'Action2.', actions: ['Action1.', 'Action2.']}))
 	ok(!isActions({action: 'Action3.', actions: ['Action1.', 'Action2.']}))//named but missing
+})
+
+//check many values on one line, like check({Tag: [userTag], Text: [name, message], Int1: [quantity]})
+//each key names a type and holds an array of the values that must be that type, even when there is just one
+//it lives in this level because this is the lowest one that can see every type it names; a single value still reads best as its own checkTag(tag)
+export function check(c) { if (!_isEach(c)) toss('type', {c}) }
+function _isEach(c) {//true if every value in c is the type it's listed under
+	for (let [name, values] of Object.entries(c)) {
+		if (!Object.hasOwn(_checkTypes, name) || !Array.isArray(values) || values.length == 0) toss('code', {name, values})//a misspelled type, a bare value, or an empty list is a bug in the calling line; throw rather than answer
+		for (let v of values) { if (!_checkTypes[name](v)) return false }
+	}
+	return true
+}
+const _checkTypes = {//the types check() knows by name, each one the is* function that answers for it
+	String: isString, Text: isText,
+	Int: isInt, Int0: isInt0, Int1: isInt1,
+	Tag: isTag, TagOrBlank: isTagOrBlank,
+	Hash: isHash, HashOrBlank: isHashOrBlank,
+	Action: isAction, ActionOrBlank: isActionOrBlank,
+	Plain: isPlain,
+}
+test(() => {
+	let tag = 'AgKxru95C7jFp5iPuK9O7', hash = 'OJW3O2W4BCQTNLXSZPFMOTMVRSAXI354UD4HIHNQC6U35ZW3QZBA'
+	ok(_isEach({Text: ['a']}))//one value still rides in an array
+	ok(_isEach({Text: ['a', 'b', 'c']}))//several of one type is where this reads best
+	ok(_isEach({String: [''], Text: ['a'], Int: [-1], Int0: [0, 5], Int1: [1]}))//the fundamentals
+	ok(_isEach({Tag: [tag], Hash: [hash], Action: ['Go.'], Plain: [{a: 1}]}))//and the types built on them
+	ok(_isEach({TagOrBlank: [tag, ''], HashOrBlank: [hash, ''], ActionOrBlank: ['Go.', '']}))//each with its form that lets the blank through
+
+	ok(!_isEach({Text: ['a', ' b', 'c']}))//one wrong value among good ones
+	ok(!_isEach({Text: ['a'], Int1: [0]}))//a wrong value under a later key
+	ok(!_isEach({Int0: ['5']}))//the right idea in the wrong type
+	ok(!_isEach({Tag: [tag, '']}))//a blank where only a tag will do
+	ok(!_isEach({Plain: [{a: NaN}]}))//an object holding a number that has no json form
+
+	check({Tag: [tag], Text: ['a'], Int0: [0]})//and check() itself returns quietly when everything is right
 })
 
 //             _ _     _       _       

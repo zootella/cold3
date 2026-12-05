@@ -6,7 +6,7 @@ import {//from core
 Time, inSeconds, textToTick,
 say, look, defined, checkSameText, sameText,
 Tag, checkTag, isTag,
-Data, encryptSymmetric, encryptData, decryptData, hash_length, hashText, checkHash, hmacSign,
+Data, encryptSymmetric, encryptData, decryptData, hashText, checkHash, hmacSign,
 makePlain, makeObject, makeText, isPlain, checkPlain,
 randomBetween,
 safefill, deindent, cutAfterLast,
@@ -24,7 +24,7 @@ commas,
 enterSimulationMode, isInSimulationMode, ageNow,
 } from './level0.js'
 import {//from level1
-Limit, checkAction, checkActions,
+Limit, check, checkAction, checkActions,
 asyncHooksDynamicImport,
 } from './level1.js'
 
@@ -1552,7 +1552,7 @@ export function addTurnstileHeadScript(head) {
 //used by trusted code in a worker for a nuxt api handler, to validate a turnstile token submitted with form data from an untrusted user
 export async function checkTurnstileToken(token, ip) {
 	if (!useTurnstileHere()) return
-	checkString(token); checkString(ip)//not checkText: cloudflare made the token and reported the ip, so their exact form isn't ours to judge
+	check({String: [token, ip]})//not Text: cloudflare made the token and reported the ip, so their exact form isn't ours to judge
 	if (token.trim() == '' || ip.trim() == '') toss('type', {token, ip})//refuse only a blank, which cloudflare could never pass
 
 	//turn this true and deploy to demonstrate turnstile protection

@@ -363,29 +363,6 @@ test(() => {
 	ok(checkInt1(1) == 1)
 })
 
-//check many values on one line, like check({Text: [name, message], Int1: [quantity]})
-//each key names a type above and holds an array of the values that must be that type, even when there is just one
-export function check(c) { if (!_isEach(c)) toss('type', {c}) }
-function _isEach(c) {//true if every value in c is the type it's listed under
-	for (let [name, values] of Object.entries(c)) {
-		if (!Object.hasOwn(_checkTypes, name) || !Array.isArray(values) || values.length == 0) toss('code', {name, values})//a misspelled type, a bare value, or an empty list is a bug in the calling line; throw rather than answer
-		for (let v of values) { if (!_checkTypes[name](v)) return false }
-	}
-	return true
-}
-const _checkTypes = {String: isString, Text: isText, Int: isInt, Int0: isInt0, Int1: isInt1}//the types check() knows by name
-test(() => {
-	ok(_isEach({Text: ['a']}))//one value still rides in an array
-	ok(_isEach({Text: ['a', 'b', 'c']}))
-	ok(_isEach({String: [''], Text: ['a', 'b'], Int: [-1], Int0: [0, 5], Int1: [1]}))//every type at once
-
-	ok(!_isEach({Text: ['a', ' b', 'c']}))//one wrong value among good ones
-	ok(!_isEach({Text: ['a'], Int1: [0]}))//a wrong value under a later key
-	ok(!_isEach({Int0: ['5']}))//the right idea in the wrong type
-
-	check({Text: ['a'], Int0: [0]})//and check() itself returns quietly when everything is right
-})
-
 //use when you don't just need if truthy, you really need the type boolean
 export function toBoolean(r) { return r ? true : false }
 //use like toStringOrBlank(something?.deeper?.maybe) to get the string there or blank--always returns a string!

@@ -6,9 +6,9 @@ as a side effect, this creates a public library. so we need to think about how a
 
 this document identifies everything that needs to change, and everything that's intentionally different but needs to be defended clearly. the categories:
 
-- **wrong or outdated:** things that are actually incorrect or superseded by the platform. `replaceAll` reimplementing a built-in. `==` instead of `===`. `\r\n` as the default newline. these must be fixed — they make us look uninformed.
+- **wrong or outdated:** things that are actually incorrect or superseded by the platform. `==` instead of `===`. `\r\n` as the default newline. these must be fixed — they make us look uninformed.
 - **cosmetic and organizational:** symptoms of living in a single file inside someone else's monorepo. ASCII art headers, inline tests, comment density. these dissolve naturally during the migration to a standalone repo.
-- **the ergonomic design — this is why the module exists:** `toss('range', {i, m})` throws a proper `RangeError` with structured context in one line — something standard JS needs three lines for and still can't group into an inspectable object. `Data({random: 32}).base62()` gives you 32 random bytes as a base62 string, with true closure privacy on the internal array that no class `#private` can match. `if (!hasText(s)) toss('type', {s})` reads like prose and does exactly what it says. `import { log } from '@zootella/core'` and never type `console.log` again. short names like `log`, `say`, `look`, `toss`, `cut` don't collide with builtins and you'll type them thousands of times. your code gets simpler and cleaner using these helpers — that's the whole pitch, and the documentation should make a developer want it on first read.
+- **the ergonomic design — this is why the module exists:** `toss('range', {i, m})` throws a proper `RangeError` with structured context in one line — something standard JS needs three lines for and still can't group into an inspectable object. `Data({random: 32}).base62()` gives you 32 random bytes as a base62 string, with true closure privacy on the internal array that no class `#private` can match. `if (!isText(s)) toss('type', {s})` reads like prose and does exactly what it says. `import { log } from '@zootella/core'` and never type `console.log` again. short names like `log`, `say`, `look`, `toss`, `cut` don't collide with builtins and you'll type them thousands of times. your code gets simpler and cleaner using these helpers — that's the whole pitch, and the documentation should make a developer want it on first read.
 - **genuinely new decisions:** which test runner, whether to add types, how to structure the error type hierarchy. these require real design thinking and are explored in detail below.
 
 
@@ -21,9 +21,9 @@ right now core.js and level0.js import from each other. that works fine inside i
 these are small, self-contained, pure js. just move them down to core.js:
 
 - **`toss`** -- core's most-used level0 dependency (~79 call sites). core will get its own toss implementation with the whitelisted error type system (see "toss and the error philosophy" section). `_customErrorKeys` travels with toss and look().
-- **`checkInt`** -- pure js, 5 lines, used by Bin, Data, base62, otpGenerate, passwordHash
-- **`checkText` / `hasText`** -- pure js, ~5 lines each, used by cut, Data, hashText, totpEnroll
-- **`checkTextOrBlank`** / **`hasTextOrBlank`** -- pure js, 2 lines, used by cut/cutLast
+- **`checkInt`**, **`checkInt0`**, **`checkInt1`** and their `is` twins -- pure js, one line each, used by Bin, Data, base62, otpGenerate, passwordHash
+- **`checkText` / `isText`** -- pure js, ~5 lines each, used by cut, Data, safefill, totpEnroll
+- **`checkString`** / **`isString`** -- pure js, one line each, used by cut/cutLast, sameText, passwordHash
 - **`isNumerals`** / **`checkNumerals`** -- pure js, ~5 lines each, used by textToTick and checkTotpCode
 - **`textToInt`** / **`intToText`** -- pure js, ~20 lines, used by textToTick and totpValidate. calls checkSame (already in core) and toss
 
@@ -42,7 +42,7 @@ these are only called inside `test()` or `noop()` blocks in core.js. they don't 
 
 ### the other direction: level0 imports from core
 
-level0 imports `Time, Size, inSeconds, newline, cut2, replaceAll, say, look, defined, given, int, big, Data, randomBetween, makePlain, checkSame` from core.js. this direction is fine and will become a normal npm import once core is published. no action needed.
+level0 imports `Time, Size, inSeconds, newline, cut2, say, look, defined, given, int, big, Data, randomBetween, makePlain, checkSame` from core.js. this direction is fine and will become a normal npm import once core is published. no action needed.
 
 
 
@@ -68,8 +68,6 @@ these are the easy wins. they don't require rethinking any APIs or patterns, jus
 - **mutable-then-freeze constants.** `const Size = {}; Size.b = 1; ...; Object.freeze(Size)` works fine but the modern idiom is `const Size = Object.freeze({ b: 1, kb: 1024, ... })` -- single expression, no mutation window. minor, but one less thing that looks dated.
 
 - **`==` instead of `===` everywhere.** 294 uses of loose equality across core.js. `eqeqeq` is the most commonly enforced ESLint rule in the JS ecosystem — virtually every project requires strict equality. the code is correct (you know the types at every comparison), but an experienced dev sees `==` and immediately thinks "doesn't understand type coercion." this is a mechanical find-and-replace — every `==` becomes `===`, every `!=` becomes `!==` — but it's 294 lines to touch. do it early in the migration, before other refactors, so diffs stay clean.
-
-- **`replaceAll()` reimplements a built-in.** `export function replaceAll(s, tag1, tag2) { return s.split(tag1).join(tag2) }` — a function literally named `replaceAll` using the pre-ES2021 `split/join` workaround. `String.prototype.replaceAll()` has been built into every modern runtime since 2021. this is the single worst "didn't know about X" in the file. the fix is to delete the function and replace all call sites with `s.replaceAll(tag1, tag2)`. similarly, `replaceOne` wraps `s.replace(tag1, tag2)` — less severe since `.replace()` does only replace the first match with a string argument, but wrapping a one-liner built-in under a custom name still looks uninformed.
 
 - **`String.fromCharCode.apply(null, a)` in arrayToBase64.** pre-ES6 pattern for spreading an array into arguments. modern equivalent is `String.fromCharCode(...a)`. minor, but the `.apply(null, ...)` pattern is a shibboleth for old code.
 
@@ -108,7 +106,7 @@ trivially identical in both places. core defines its own one-liner; level0 defin
 
 ### what this resolves
 
-these four dual implementations eliminate the core→level0 circular dependency for `Now`, `log`, `toss`, and `noop`. combined with the straightforward demotions (checkInt, checkText, hasText, etc. -- pure functions that just move down to core wholesale), the circular import section shrinks to test-only concerns (test/ok/bad, mulberryData) which disappear when tests move to separate files.
+these four dual implementations eliminate the core→level0 circular dependency for `Now`, `log`, `toss`, and `noop`. combined with the straightforward demotions (checkInt, checkText, isText, etc. -- pure functions that just move down to core wholesale), the circular import section shrinks to test-only concerns (test/ok/bad, mulberryData) which disappear when tests move to separate files.
 
 
 ## housekeeping before publish
@@ -224,7 +222,7 @@ expired       — time-limited envelope or token is past its expiration
 form          — user-submitted form input failed validation (email, phone, card, wallet, route)
 mode          — operation requires simulation mode but it's not enabled
 query         — database query precondition not met (empty cells, bad table/title)
-same          — constant-time text comparison found a mismatch (checkTextSame)
+same          — constant-time text comparison found a mismatch (checkSameText)
 state         — application state is impossible (signed-out user in signed-in path, missing credential)
 title         — only appears in toss's own documentation comment, not an actual category
 transplanted  — encrypted envelope was moved to a different browser than it was issued to
@@ -362,7 +360,7 @@ whichever we do, it comes last -- after file reorg, test migration, and API deci
 
 `say()` joins arguments into a string. `look()` is a recursive pretty-printer. a critic would say these names are opaque -- `inspect` and `stringify` are instantly recognizable, while `say` and `look` require learning.
 
-but this is the whole point of the library. `log`, `Now`, `say`, `look`, `toss`, `cut`, `ok` -- short, plain-English names are the ergonomic selling point, not a concession. you import them and your code reads like prose: `if (!hasText(s)) toss('type', {s})`. conventional names like `inspect` or `stringify` would be longer, and worse -- they'd collide or confuse with platform builtins (`JSON.stringify`, `util.inspect`, `console.log`). short distinctive names avoid that entirely.
+but this is the whole point of the library. `log`, `Now`, `say`, `look`, `toss`, `cut`, `ok` -- short, plain-English names are the ergonomic selling point, not a concession. you import them and your code reads like prose: `if (!isText(s)) toss('type', {s})`. conventional names like `inspect` or `stringify` would be longer, and worse -- they'd collide or confuse with platform builtins (`JSON.stringify`, `util.inspect`, `console.log`). short distinctive names avoid that entirely.
 
 **keep the names. document them well.** the README should showcase the vocabulary up front with examples, making the naming philosophy explicit: "these are short because you'll type them thousands of times, and distinctive because they won't shadow anything in your platform." first-time confusion lasts one README skim. the ergonomic payoff lasts the life of the project.
 

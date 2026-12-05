@@ -97,7 +97,7 @@ async function doorHandleBelow({door, body, action, browserHash}) {
 		if (!user) return {success: false, outcome: 'SignedOut.'}//the page ghosts its controls when signed out, so this answers direct posts and stale panels
 
 		let {address, provider} = body
-		checkString(address); checkString(provider)//not checkText: both are as typed, and the lines below validate and clean them
+		check({String: [address, provider]})//not Text: both are as typed, and the lines below validate and clean them
 		let v = validateEmailOrPhone(address)
 		if (!v.ok) toss('form')
 		provider = body.provider.trim().toUpperCase().slice(0, 1)
