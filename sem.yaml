@@ -1,5 +1,5 @@
 summary:
-  generated: 2026dec3.2157.14741
+  generated: 2026dec5.0327.45416
   notes:
     build:
       "@scure/bip39": "build: mnemonic phrases for seal"
@@ -228,8 +228,8 @@ modules:
     versions:
       declared: ^3.1008.0 on 2026mar12 8m old
       installed: 3.1076.0 on 2026jun29 5m old
-      current: 3.1184.0 on 2026dec02 0m old
-      latest: 3.1184.0 on 2026dec02 0m old
+      current: 3.1185.0 on 2026dec04 0m old
+      latest: 3.1185.0 on 2026dec04 0m old
     downloads:
       weekly: 74,866,949
       on: 2026dec3.2144.24964
@@ -241,8 +241,8 @@ modules:
     versions:
       declared: ^3.1008.0 on 2026mar12 8m old
       installed: 3.1076.0 on 2026jun29 5m old
-      current: 3.1184.0 on 2026dec02 0m old
-      latest: 3.1184.0 on 2026dec02 0m old
+      current: 3.1185.0 on 2026dec04 0m old
+      latest: 3.1185.0 on 2026dec04 0m old
     downloads:
       weekly: 5,807,868
       on: 2026dec3.2144.24964
@@ -254,8 +254,8 @@ modules:
     versions:
       declared: ^3.1008.0 on 2026mar12 8m old
       installed: 3.1076.0 on 2026jun29 5m old
-      current: 3.1184.0 on 2026dec02 0m old
-      latest: 3.1184.0 on 2026dec02 0m old
+      current: 3.1185.0 on 2026dec04 0m old
+      latest: 3.1185.0 on 2026dec04 0m old
     downloads:
       weekly: 8,134,341
       on: 2026dec3.2144.24964
@@ -267,8 +267,8 @@ modules:
     versions:
       declared: ^3.1008.0 on 2026mar12 8m old
       installed: 3.1076.0 on 2026jun29 5m old
-      current: 3.1184.0 on 2026dec02 0m old
-      latest: 3.1184.0 on 2026dec02 0m old
+      current: 3.1185.0 on 2026dec04 0m old
+      latest: 3.1185.0 on 2026dec04 0m old
     downloads:
       weekly: 37,147,480
       on: 2026dec3.2144.24964
@@ -293,8 +293,8 @@ modules:
     versions:
       declared: ^4.0.0 on 2025nov11 12m old 🏺 Declared release 6+ months earlier than installed
       installed: 4.0.1 on 2026jun09 5m old
-      current: 4.1.0 on 2026oct27 1m old
-      latest: 4.1.0 on 2026oct27 1m old
+      current: 4.2.0 on 2026dec04 0m old
+      latest: 4.2.0 on 2026dec04 0m old
     downloads:
       weekly: 1,250,548
       on: 2026dec3.2149.33626
@@ -426,7 +426,7 @@ modules:
       declared: ^5.1.0 on 2025dec02 12m old
       installed: 5.1.0 on 2025dec02 12m old 🕰️ Installed version 1+ year old
       current: 5.1.0 on 2025dec02 12m old
-      latest: 6.3.1 on 2026nov03 0m old 🎁 Major new version available
+      latest: 6.3.1 on 2026nov03 1m old 🎁 Major new version available
     downloads:
       weekly: 1,206,747
       on: 2026dec3.2144.11773
@@ -453,10 +453,10 @@ modules:
       - icarus
       - site
     versions:
-      declared: ^5.1.1 on 2026feb03 9m old
-      installed: 5.1.1 on 2026feb03 9m old
-      current: 5.1.1 on 2026feb03 9m old
-      latest: 6.0.3 on 2026nov03 0m old 🎁 Major new version available
+      declared: ^5.1.1 on 2026feb03 10m old
+      installed: 5.1.1 on 2026feb03 10m old
+      current: 5.1.1 on 2026feb03 10m old
+      latest: 6.0.3 on 2026nov03 1m old 🎁 Major new version available
     downloads:
       weekly: 1,059,692
       on: 2026dec3.2144.11773
@@ -468,8 +468,8 @@ modules:
     versions:
       declared: ^1.3.2 on 2026feb23 9m old
       installed: 1.10.2 on 2026may28 6m old
-      current: 1.11.18 on 2026nov30 0m old ⏰ Current version 6+ months newer
-      latest: 1.11.18 on 2026nov30 0m old
+      current: 1.11.20 on 2026dec04 0m old ⏰ Current version 6+ months newer
+      latest: 1.11.20 on 2026dec04 0m old
     downloads:
       weekly: 13,653,367
       on: 2026dec3.2144.24964
@@ -893,7 +893,7 @@ modules:
       declared: ^5.13.0 on 2026mar12 8m old
       installed: 5.13.1 on 2026mar24 8m old
       current: 5.13.1 on 2026mar24 8m old
-      latest: 6.3.1 on 2026nov18 0m old 🎁 Major new version available
+      latest: 6.4.0 on 2026dec04 0m old 🎁 Major new version available
     downloads:
       weekly: 8,853,212
       on: 2026dec3.2144.24964
@@ -946,8 +946,8 @@ modules:
     versions:
       declared: ^2.45.1 on 2026jan29 10m old
       installed: 2.53.1 on 2026jun20 5m old
-      current: 2.58.8 on 2026nov26 0m old
-      latest: 2.58.8 on 2026nov26 0m old
+      current: 2.58.10 on 2026dec04 0m old
+      latest: 2.58.10 on 2026dec04 0m old
     downloads:
       weekly: 9,482,872
       on: 2026dec3.2144.24964
