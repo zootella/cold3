@@ -811,10 +811,11 @@ export function randomBetweenLight(minimum, maximum) {
 }
 //but this doesn't use the browser's crypto source of randomness of cryptographic quality! for that, ChatGPT suggests
 //for that, chatgpt suggests:
+const random_uint32_count = 0x100000000//how many different values a 32 bit number can hold, 2^32
 export function randomBetween(minimum, maximum) {
 	let a32 = new Uint32Array(1)//an array of one 32-bit unsigned integer
 	crypto.getRandomValues(a32)//fill it with cryptographically secure random bits
-	return Math.floor(a32[0] / (0xffffffff + 1) * (maximum - minimum + 1)) + minimum//scale and shift
+	return Math.floor(a32[0] / random_uint32_count * (maximum - minimum + 1)) + minimum//scale and shift
 }
 test(() => {
 	function roll(low, high) {//test to make sure the apis are there, and sanity check them
@@ -953,7 +954,8 @@ test(() => {
 export const hash_size = 32//the hash value is 32 bytes
 export const hash_length = 52//which is 52 characters in base 32 without padding
 export function checkHash(s) { if (!isHash(s)) toss('data', {s}); return s }
-export function isHash(s) { return typeof s == 'string' && /^[A-Z2-7]{51}[AQ]$/.test(s) }//52 base32 characters hold 260 bits and a hash is 256, so the last character's four spare bits must be zero, leaving it A or Q
+const hash_pattern = new RegExp(`^[A-Z2-7]{${hash_length - 1}}[AQ]$`)//52 base32 characters hold 260 bits and a hash is 256, so the last character's four spare bits must be zero, leaving it A or Q
+export function isHash(s) { return typeof s == 'string' && hash_pattern.test(s) }
 export function checkHashOrBlank(s) { if (!isHashOrBlank(s)) toss('data', {s}); return s }
 export function isHashOrBlank(s) { return s === '' || isHash(s) }//a cell that holds a hash or the blank, like credential_table's hash_text
 export async function hashText(s) {//convenience function which goes text encoder to base 32
@@ -1016,13 +1018,17 @@ test(() => {
 // | .__/ \__,_|___/___/ \_/\_/ \___/|_|  \__,_|
 // |_|                                          
 
+const password_pool_lower = 26//how many characters a password could be drawing from if it has any lowercase letter
+const password_pool_upper = 26//any uppercase letter
+const password_pool_numerals = 10//any numeral
+const password_pool_other = 12//anything else; we assume a dozen different likely "special characters" like ~!@#$...
 export function passwordBits(s) {//roughly how many bits of strength a password has, from the variety of its characters and its length; the caller decides how many is enough
 	checkString(s)
 	let pool = (
-		(/[a-z]/.test(s) ? 26 : 0) +
-		(/[A-Z]/.test(s) ? 26 : 0) +
-		(/[0-9]/.test(s) ? 10 : 0) +
-		(/[^a-zA-Z0-9]/.test(s) ? 12 : 0))//we assume a dozen different likely "special characters" like ~!@#$...
+		(/[a-z]/.test(s)        ? password_pool_lower    : 0) +
+		(/[A-Z]/.test(s)        ? password_pool_upper    : 0) +
+		(/[0-9]/.test(s)        ? password_pool_numerals : 0) +
+		(/[^a-zA-Z0-9]/.test(s) ? password_pool_other    : 0))//add up the pools this password draws from
 	return Math.floor(s.length * Math.log2(pool || 1))//each character could be any in the pool; total possibilities is pool^length; log2 of that gives bits, rounded down to a whole number
 }
 export function passwordStrength(s) {//simple password strength meter, saying in a word what passwordBits counts
@@ -1094,7 +1100,7 @@ export async function passwordHash({passwordText, cycles, saltData}) {
 	let d1 = Data({text: passwordText})
 	let d2 = await d1.hash()
 	let d3 = await _pbkdf2({iterations: cycles*password_iterations_per_cycle, saltData, messageData: d2})
-	return d3.base32()
+	return d3//the hash as a Data, for the caller to write in whatever encoding it keeps hashes in
 }
 async function _pbkdf2({iterations, saltData, messageData}) {//helper function which does PBKDF2
 
@@ -1131,7 +1137,7 @@ noop(async () => {//intentionally slow so not a part of always on unit tests
 	const saltData = Data({base62: 'LjTQvbuRfidxXbw7mE0bjj'})
 	async function f(expected, cycles, passwordText) {
 		let t = Now()
-		ok(expected == await passwordHash({passwordText, cycles, saltData}))
+		ok(expected == (await passwordHash({passwordText, cycles, saltData})).base32())
 		log(`password hashing ${cycles} cycles took ${Now() - t}ms`)//we target 500, but it's faster, ~400 in node, ~333 in chrome
 	}
 	await f('EXTNMFVLHQJCEFFJHVKDXPUGBSOO4HDQXUHHKMHSB6WKX2PR2CIQ', 39, 'hi')
@@ -1339,11 +1345,13 @@ test(async () => {
 // |_|  |___/\__,_|
 //                 
 
+const rsa_modulus_bits = 2048//the size of the key's modulus
+const rsa_public_exponent = new Uint8Array([1, 0, 1])//65537 or 0x10001, the standard public exponent, as three bytes
 async function rsaMakeKeys() {//~427 byte public key, ~1,669 byte private key
 	let keys = await crypto.subtle.generateKey({
 		name: 'RSA-OAEP',//Rivest-Shamir-Adleman (1977) encryption with Optimal Asymmetric Encryption Padding
-		modulusLength: 2048,//modulus length in bits
-		publicExponent: new Uint8Array([1, 0, 1]),//standard public exponent 65537 or 0x10001
+		modulusLength: rsa_modulus_bits,
+		publicExponent: rsa_public_exponent,
 		hash: {name: 'SHA-256'}},
 		true,
 		['encrypt', 'decrypt'])
@@ -1402,40 +1410,91 @@ The curve suite: ECDSA (Elliptic Curve Digital Signature Algorithm) signing + EC
 
 Five exported functions, all taking and returning Data objects:
 curveMakeSigningKeys()                     generate an ECDSA P-256 keypair for signing, returns {publicKey, privateKey}
-curveSign(key, text)                       sign plaintext with a private key, returns signature Data
-curveVerify(key, signature, text)          verify a signature with a public key, returns boolean
+curveSign(key, message)                    sign a message with a private key, returns signature Data
+curveVerify(key, signature, message)       verify a signature with a public key, returns boolean
 curveMakeAgreementKeys()                   generate an ECDH P-256 keypair for key agreement, returns {publicKey, privateKey}
 curveDerive(myPrivateKey, theirPublicKey)  derive a shared 32 byte secret from two parties' keys
 
+A key is plain bytes in a Data, the numbers themselves, so it means the same thing in any language. A P-256 key is made of 32 byte numbers. A public key is a point on the curve, written the standard way in 65 bytes: the byte 4, which says both coordinates follow in full, then x, then y. A signature is 64 bytes, the two numbers r and s. A message to sign is a Data too, so the caller decides how its text becomes bytes. A private key is 97 bytes: its own public key, then its secret number, so the first 65 bytes of a private key are the public key that goes with it.
+
+The web platform's own format for these keys is JWK, which is JSON text. Two more functions, curveJwkToKey() and curveKeyToJwk(), go between a JWK and our bytes, for a key that arrives or must leave in that form.
+
 ECDSA and ECDH both use the P-256 curve (~128 bits of security) and SHA-256, and compose with the existing AES-256-GCM symmetric encryption (encryptData/decryptData) for the sign-then-encrypt pattern.
 */
-export async function curveMakeSigningKeys() {//generate a new ECDSA P-256 signing keypair, 158 byte public key, 206 byte private key
-	let keys = await crypto.subtle.generateKey({name: 'ECDSA', namedCurve: 'P-256'}, true, ['sign', 'verify'])
-	return {
-		publicKey: Data({text: makeText(await crypto.subtle.exportKey('jwk', keys.publicKey))}),
-		privateKey: Data({text: makeText(await crypto.subtle.exportKey('jwk', keys.privateKey))}),
-	}
+const curve_number_size = 32//each number in a P-256 key or signature is 32 bytes, the 256 bits the curve is named for
+const curve_point_full = 4//the byte that starts a public key, saying the point's x and y both follow in full
+const curve_public_size = 1 + (2*curve_number_size)//65 bytes: a public key is that starting byte, then x, then y
+const curve_private_size = curve_public_size + curve_number_size//97 bytes: a private key is its own public key, then its secret number
+const curve_signature_size = 2*curve_number_size//64 bytes: a signature is two numbers, r and then s
+
+export async function curveMakeSigningKeys()   { return await _curveMakeKeys('ECDSA', ['sign', 'verify']) }//a new ECDSA P-256 pair for signing
+export async function curveMakeAgreementKeys() { return await _curveMakeKeys('ECDH',  ['deriveBits'])      }//a new ECDH P-256 pair for key agreement
+export async function curveSign(key, messageData) {//sign a message with a private key, returns signature Data
+	let privateKey = await _curveImportPrivate(key, 'ECDSA', ['sign'])
+	return Data({buffer: await crypto.subtle.sign({name: 'ECDSA', hash: {name: 'SHA-256'}}, privateKey, messageData.array())})
 }
-export async function curveSign(key, plainText) {//sign plaintext with a private key, returns signature Data
-	let privateKey = await crypto.subtle.importKey('jwk', makeObject(key.text()), {name: 'ECDSA', namedCurve: 'P-256'}, true, ['sign'])
-	return Data({buffer: await crypto.subtle.sign({name: 'ECDSA', hash: {name: 'SHA-256'}}, privateKey, Data({text: plainText}).array())})
-}
-export async function curveVerify(key, signatureData, plainText) {//verify a signature with a public key, returns boolean
-	let publicKey = await crypto.subtle.importKey('jwk', makeObject(key.text()), {name: 'ECDSA', namedCurve: 'P-256'}, true, ['verify'])
-	return await crypto.subtle.verify({name: 'ECDSA', hash: {name: 'SHA-256'}}, publicKey, signatureData.array(), Data({text: plainText}).array())
-}
-export async function curveMakeAgreementKeys() {//generate a new ECDH P-256 keypair for key agreement, 150 byte public key, 224 byte private key
-	let keys = await crypto.subtle.generateKey({name: 'ECDH', namedCurve: 'P-256'}, true, ['deriveKey', 'deriveBits'])
-	return {
-		publicKey: Data({text: makeText(await crypto.subtle.exportKey('jwk', keys.publicKey))}),
-		privateKey: Data({text: makeText(await crypto.subtle.exportKey('jwk', keys.privateKey))}),
-	}
+export async function curveVerify(key, signatureData, messageData) {//verify a signature with a public key, returns boolean
+	let publicKey = await _curveImportPublic(key, 'ECDSA', ['verify'])
+	return await crypto.subtle.verify({name: 'ECDSA', hash: {name: 'SHA-256'}}, publicKey, signatureData.array(), messageData.array())
 }
 export async function curveDerive(myPrivateKey, theirPublicKey) {//derive a shared 32 byte secret from my private key and their public key
-	let myPrivate = await crypto.subtle.importKey('jwk', makeObject(myPrivateKey.text()), {name: 'ECDH', namedCurve: 'P-256'}, true, ['deriveKey', 'deriveBits'])
-	let theirPublic = await crypto.subtle.importKey('jwk', makeObject(theirPublicKey.text()), {name: 'ECDH', namedCurve: 'P-256'}, true, [])
-	let bits = await crypto.subtle.deriveBits({name: 'ECDH', public: theirPublic}, myPrivate, 256)
+	let myPrivate = await _curveImportPrivate(myPrivateKey, 'ECDH', ['deriveBits'])
+	let theirPublic = await _curveImportPublic(theirPublicKey, 'ECDH', [])
+	let bits = await crypto.subtle.deriveBits({name: 'ECDH', public: theirPublic}, myPrivate, 8*curve_number_size)//the x of the point both sides arrive at, all 256 bits of it
 	return Data({buffer: await crypto.subtle.digest('SHA-256', bits)})//hash the raw x-coordinate to remove bias and produce a uniform key
+}
+async function _curveMakeKeys(name, uses) {//make a new pair of keys, returns {publicKey, privateKey}, each as bytes in a Data
+	let keys = await crypto.subtle.generateKey({name, namedCurve: 'P-256'}, true, uses)
+	let publicKey = Data({buffer: await crypto.subtle.exportKey('raw', keys.publicKey)})//the platform's raw form of a public key is exactly our 65 bytes
+	let j = await crypto.subtle.exportKey('jwk', keys.privateKey)//but it has no raw form for a private key, and hands out the secret number only inside a jwk
+	let b = Bin(curve_private_size)
+	b.add(publicKey); b.add(_base64urlToData(j.d))//the public key, then the secret number
+	return {publicKey, privateKey: b.data()}
+}
+async function _curveImportPublic(key, name, uses) {//hand a public key's bytes to the platform
+	if (key.size() != curve_public_size || key.get(0) != curve_point_full) toss('data', {key})//the one form we take: the right size, starting with the byte 4
+	return await crypto.subtle.importKey('raw', key.array(), {name, namedCurve: 'P-256'}, false, uses)
+}
+async function _curveImportPrivate(key, name, uses) {//hand a private key's bytes to the platform, which takes one only as a jwk object
+	let n = curve_number_size
+	if (key.size() != curve_private_size || key.get(0) != curve_point_full) toss('data')//the right size, starting with a public key; no watch, to keep a private key out of the error
+	return await crypto.subtle.importKey('jwk', {
+		kty: 'EC', crv: 'P-256',
+		x: _dataToBase64url(key.clipView(1,     1+n)),//past the byte that starts the public key
+		y: _dataToBase64url(key.clipView(1+n,   1+n+n)),
+		d: _dataToBase64url(key.clipView(curve_public_size, curve_private_size)),//the secret number, after the public key
+	}, {name, namedCurve: 'P-256'}, false, uses)//the platform refuses a secret number that doesn't produce the point beside it
+}
+function _dataToBase64url(d) { return d.base64().replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '') }//jwk writes its numbers in the url flavor of base64, with no padding
+function _base64urlToData(s) { return Data({base64: s.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - s.length % 4) % 4)}) }
+
+//a curve key as bytes, from the web's jwk format, which is json text; give it a public key and get 65 bytes, a private key and get 97
+export function curveJwkToKey(jwk) {
+	let j = makeObject(jwk.text())
+	if (j.kty != 'EC' || j.crv != 'P-256') toss('data')
+	let x = _base64urlToData(j.x), y = _base64urlToData(j.y)
+	if (x.size() != curve_number_size || y.size() != curve_number_size) toss('data')
+	let publicKey = Bin(curve_public_size)
+	publicKey.add(curve_point_full); publicKey.add(x); publicKey.add(y)
+	if (!j.d) return publicKey.data()//a public key has no secret number
+	let d = _base64urlToData(j.d)
+	if (d.size() != curve_number_size) toss('data')
+	let privateKey = Bin(curve_private_size)
+	privateKey.add(publicKey.data()); privateKey.add(d)
+	return privateKey.data()
+}
+//and back, a curve key's bytes to jwk json text in a Data, telling a public key from a private one by its size
+export function curveKeyToJwk(key) {
+	let n = curve_number_size
+	let j = {kty: 'EC', crv: 'P-256'}
+	let p//the public key, which is the whole of a public key and the start of a private one
+	if      (key.size() == curve_public_size)  { p = key }
+	else if (key.size() == curve_private_size) { p = key.clipView(0, curve_public_size); j.d = _dataToBase64url(key.clipView(curve_public_size, curve_private_size)) }
+	else toss('data')
+	if (p.get(0) != curve_point_full) toss('data')
+	j.x = _dataToBase64url(p.clipView(1,   1+n))
+	j.y = _dataToBase64url(p.clipView(1+n, 1+n+n))
+	return Data({text: makeText(j)})
 }
 noop(async () => {//use to make new keypairs
 	let s = await curveMakeSigningKeys()
@@ -1449,21 +1508,21 @@ noop(async () => {//use to make new keypairs
 test(async () => {//sign and verify with fresh keys each run
 	let keys = await curveMakeSigningKeys()
 	let trueMessage = 'here is a plaintext message to sign. file 456789, please.'
-	let signatureData = await curveSign(keys.privateKey, trueMessage)
-	ok(signatureData.size() == 64)//signature is 64 bytes, around 87 base62 characters
+	let signatureData = await curveSign(keys.privateKey, Data({text: trueMessage}))
+	ok(signatureData.size() == curve_signature_size)//signature is 64 bytes, around 87 base62 characters
 	let signatureDataRemade = Data({base62: signatureData.base62()})//go through text like we sent it over the wire
 
-	ok(await curveVerify(keys.publicKey, signatureDataRemade, trueMessage))
+	ok(await curveVerify(keys.publicKey, signatureDataRemade, Data({text: trueMessage})))
 
 	let signatureDataWrong = Data({base16: '701a04a33314603371b7833301191deea5cf1d70ce93ffb0707fdb8ca400e1132351ac2e11bb12472d2992e61d3d668e5442caa620d3aaf34db61d26aeffbad9'})
-	ok(!(await curveVerify(keys.publicKey, signatureDataWrong, trueMessage)))//transplanted signature
+	ok(!(await curveVerify(keys.publicKey, signatureDataWrong, Data({text: trueMessage}))))//transplanted signature
 
 	let wrongMessage = 'here is a plaintext message to sign. file 111222, please.'
-	ok(!(await curveVerify(keys.publicKey, signatureDataRemade, wrongMessage)))//tampered message
+	ok(!(await curveVerify(keys.publicKey, signatureDataRemade, Data({text: wrongMessage}))))//tampered message
 })
 test(async () => {//sign and verify with premade keys, as they will come from access secrets
-	let privateKeyData = Data({base62: 'Up9YScOXEX9IBJ8sDX8h8bIXEX9KD75pCbP5JrkQINCtKtoQSMapTrW4BMkQU49ZNqLbMcebTtzpP6eQDa5u8XlXPNWr8YerScLaB29gPNaVRu0q8YeR8cDePtvXNHlXQuGw8YdXGKCXB29v8YdXUYaaDN1qJZ5JRKG8MbeQPtwxOa9bGLDrG3PpCrjpHNIoLN9KSJ9uGLP0Sp8h8cZXEX8uGb9pP4wwDbLeCLGoH3L4H6PmRNG2Jc5QIqLoHZoKPMwFSKGgKsLmMYag8cr'})//206 bytes
-	let publicKeyData = Data({base62: 'Up9YScOXEX9IBJ8sDX8h8bLvT28xT79sPHlXQtLwNtiS7CXEahXTbLpQMPw8arh8bkrUH8x8ZL38XlXU28x8cdwPJLlCrw0Kts4H5efMbTmUb9HPZLJT4ItSYD8CZarCLLpL74pTrLMINCXB29w8YdXDrPXSbGEUJPaQJ5KSKjsG4WbRbsrIZwoMZCsSKeCL6LmJu54QsDLRadwQp9iI'})//158 bytes
+	let privateKeyData = curveJwkToKey(Data({base62: 'Up9YScOXEX9IBJ8sDX8h8bIXEX9KD75pCbP5JrkQINCtKtoQSMapTrW4BMkQU49ZNqLbMcebTtzpP6eQDa5u8XlXPNWr8YerScLaB29gPNaVRu0q8YeR8cDePtvXNHlXQuGw8YdXGKCXB29v8YdXUYaaDN1qJZ5JRKG8MbeQPtwxOa9bGLDrG3PpCrjpHNIoLN9KSJ9uGLP0Sp8h8cZXEX8uGb9pP4wwDbLeCLGoH3L4H6PmRNG2Jc5QIqLoHZoKPMwFSKGgKsLmMYag8cr'}))//a jwk of 206 bytes
+	let publicKeyData = curveJwkToKey(Data({base62: 'Up9YScOXEX9IBJ8sDX8h8bLvT28xT79sPHlXQtLwNtiS7CXEahXTbLpQMPw8arh8bkrUH8x8ZL38XlXU28x8cdwPJLlCrw0Kts4H5efMbTmUb9HPZLJT4ItSYD8CZarCLLpL74pTrLMINCXB29w8YdXDrPXSbGEUJPaQJ5KSKjsG4WbRbsrIZwoMZCsSKeCL6LmJu54QsDLRadwQp9iI'}))//a jwk of 158 bytes
 
 	let trueMessage = 'another plaintext message. file 852963, please.'
 	let wrongMessage = 'another plaintext message. file 333444, please.'
@@ -1471,14 +1530,14 @@ test(async () => {//sign and verify with premade keys, as they will come from ac
 	let premadeSignatureData = Data({base62: '5pinSlkiWpC73iszJtg5QUsFKcAfxP5lQaOnzEP6MeJUWiQ7ihLRNUpKzF6QiS5Zl6OhksO9Zz9jmoMSFRXlIcQI'})
 	let wrongSignatureData = Data({base62: 'ZLOrDBRVT4gf5FS53He0WFNqCKp4tI2rY9fVYf5bG7ZqGQyHFjM97YCHr660soNiVvxPUuU1KkZuhUtwAia3k8'})
 
-	let liveSignatureData = await curveSign(privateKeyData, trueMessage)
-	ok(await curveVerify(publicKeyData, liveSignatureData, trueMessage))//valid
-	ok(!(await curveVerify(publicKeyData, wrongSignatureData, trueMessage)))//wrong signature
-	ok(!(await curveVerify(publicKeyData, liveSignatureData, wrongMessage)))//tampered message
+	let liveSignatureData = await curveSign(privateKeyData, Data({text: trueMessage}))
+	ok(await curveVerify(publicKeyData, liveSignatureData, Data({text: trueMessage})))//valid
+	ok(!(await curveVerify(publicKeyData, wrongSignatureData, Data({text: trueMessage}))))//wrong signature
+	ok(!(await curveVerify(publicKeyData, liveSignatureData, Data({text: wrongMessage}))))//tampered message
 
-	ok(await curveVerify(publicKeyData, premadeSignatureData, trueMessage))
-	ok(!(await curveVerify(publicKeyData, wrongSignatureData, trueMessage)))
-	ok(!(await curveVerify(publicKeyData, premadeSignatureData, wrongMessage)))
+	ok(await curveVerify(publicKeyData, premadeSignatureData, Data({text: trueMessage})))
+	ok(!(await curveVerify(publicKeyData, wrongSignatureData, Data({text: trueMessage}))))
+	ok(!(await curveVerify(publicKeyData, premadeSignatureData, Data({text: wrongMessage}))))
 })
 test(async () => {//alice and bob derive the same shared secret from each other's public keys
 	let alice = await curveMakeAgreementKeys()
@@ -1487,34 +1546,72 @@ test(async () => {//alice and bob derive the same shared secret from each other'
 	let secretAlice = await curveDerive(alice.privateKey, bob.publicKey)
 	let secretBob = await curveDerive(bob.privateKey, alice.publicKey)
 	ok(secretAlice.base62() == secretBob.base62())//same shared secret from both sides
-	ok(secretAlice.size() == 32)//32 bytes, ready to use as an AES-256 key
+	ok(secretAlice.size() == hash_size)//32 bytes, ready to use as an AES-256 key
 })
 test(async () => {//premade ecdh keys produce the expected shared secret
-	let alicePrivate = Data({base62: 'Up9gPNaVRu0q8YeR8bGaSbatPKkaUH8h8bGaSbatPK9eT7CXNHlXPNWr8YerScLaB29gT7ZXEX95Ip8h8cjXEX9MQJDIGNPCTtTZGtLwQpsZSMaKTaTwHMItG6iGZiPsIrOs0LIY0lHrLgD7SXB29w8YdXIu8wUcWrM50fGriIHsAK70hNsTwT3aYCZadQaGuE4IuKbLDTqamPrLMC3jXB29YScOXEX9IBJ8sDX8h8bIXEX8kDqT8HteuIqGBD5WxNriPZPESZk2H6iNtPwGMD2J3KtC4PAUZ5xK4ecINSXVI'})//224 bytes
-	let bobPublic = Data({base62: 'Up9gPNaVRu0q8YeRNHlXPNWr8YerScLaB29gT7ZXEX95Ip8h8cjXEX8lT4vkPMZsLZ9KTYWgTbzkObCoHboqRa08IM8kD5TKIsaeR3abP4okLu9c8XlXUH8x8Y0CL6LbKb9gLcarOZW9MY0IDLiPJLpPJWxSNLgObzoTbobJKCrHreYGYPg8XlXOu9t8YdXK2rpDJOXVI'})//150 bytes
-	let bobPrivate = Data({base62: 'Up9gPNaVRu0q8YeR8bGaSbatPKkaUH8h8bGaSbatPK9eT7CXNHlXPNWr8YerScLaB29gT7ZXEX95Ip8h8cjXEX8lT4vkPMZsLZ9KTYWgTbzkObCoHboqRa08IM8kD5TKIsaeR3abP4okLu9c8XlXUH8x8Y0CL6LbKb9gLcarOZW9MY0IDLiPJLpPJWxSNLgObzoTbobJKCrHreYGYPg8XlXOu9t8YdXK2rpDJOXB29Z8YdXTN5eGuDXHNeJOKsDQZDZH7aEMcTXJsDQC5L9D30hRZLrM6GMD4ZqDaeeRp9iI'})//224 bytes
-	let alicePublic = Data({base62: 'Up9gPNaVRu0q8YeRNHlXPNWr8YerScLaB29gT7ZXEX95Ip8h8cjXEX9MQJDIGNPCTtTZGtLwQpsZSMaKTaTwHMItG6iGZiPsIrOs0LIY0lHrLgD7SXB29w8YdXIu8wUcWrM50fGriIHsAK70hNsTwT3aYCZadQaGuE4IuKbLDTqamPrLMC3jXB29YScOXEX9IBJ8sDX9iI'})//150 bytes
+	let alicePrivate = curveJwkToKey(Data({base62: 'Up9gPNaVRu0q8YeR8bGaSbatPKkaUH8h8bGaSbatPK9eT7CXNHlXPNWr8YerScLaB29gT7ZXEX95Ip8h8cjXEX9MQJDIGNPCTtTZGtLwQpsZSMaKTaTwHMItG6iGZiPsIrOs0LIY0lHrLgD7SXB29w8YdXIu8wUcWrM50fGriIHsAK70hNsTwT3aYCZadQaGuE4IuKbLDTqamPrLMC3jXB29YScOXEX9IBJ8sDX8h8bIXEX8kDqT8HteuIqGBD5WxNriPZPESZk2H6iNtPwGMD2J3KtC4PAUZ5xK4ecINSXVI'}))//a jwk of 224 bytes
+	let bobPublic = curveJwkToKey(Data({base62: 'Up9gPNaVRu0q8YeRNHlXPNWr8YerScLaB29gT7ZXEX95Ip8h8cjXEX8lT4vkPMZsLZ9KTYWgTbzkObCoHboqRa08IM8kD5TKIsaeR3abP4okLu9c8XlXUH8x8Y0CL6LbKb9gLcarOZW9MY0IDLiPJLpPJWxSNLgObzoTbobJKCrHreYGYPg8XlXOu9t8YdXK2rpDJOXVI'}))//a jwk of 150 bytes
+	let bobPrivate = curveJwkToKey(Data({base62: 'Up9gPNaVRu0q8YeR8bGaSbatPKkaUH8h8bGaSbatPK9eT7CXNHlXPNWr8YerScLaB29gT7ZXEX95Ip8h8cjXEX8lT4vkPMZsLZ9KTYWgTbzkObCoHboqRa08IM8kD5TKIsaeR3abP4okLu9c8XlXUH8x8Y0CL6LbKb9gLcarOZW9MY0IDLiPJLpPJWxSNLgObzoTbobJKCrHreYGYPg8XlXOu9t8YdXK2rpDJOXB29Z8YdXTN5eGuDXHNeJOKsDQZDZH7aEMcTXJsDQC5L9D30hRZLrM6GMD4ZqDaeeRp9iI'}))//a jwk of 224 bytes
+	let alicePublic = curveJwkToKey(Data({base62: 'Up9gPNaVRu0q8YeRNHlXPNWr8YerScLaB29gT7ZXEX95Ip8h8cjXEX9MQJDIGNPCTtTZGtLwQpsZSMaKTaTwHMItG6iGZiPsIrOs0LIY0lHrLgD7SXB29w8YdXIu8wUcWrM50fGriIHsAK70hNsTwT3aYCZadQaGuE4IuKbLDTqamPrLMC3jXB29YScOXEX9IBJ8sDX9iI'}))//a jwk of 150 bytes
 
 	let secretAlice = await curveDerive(alicePrivate, bobPublic)
 	let secretBob = await curveDerive(bobPrivate, alicePublic)
 	ok(secretAlice.base62() == secretBob.base62())
 	ok(secretAlice.base62() == 'Y0N4czvmiVylHBsDiLdSMdoYiTQ394MYYLXgsgryNar8')//known value from these keys
 
-	let evePrivate = Data({base62: 'Up9gPNaVRu0q8YeR8bGaSbatPKkaUH8h8bGaSbatPK9eT7CXNHlXPNWr8YerScLaB29gT7ZXEX95Ip8h8cjXEX9qTJLlLK5pUbsIQtwuE2s5RNGtRuLrSZ58RbiS4zrMKwDL3LnE6ohL6DHRp8h8cZXEX8vT4wQKcTICtStTZkLTK57Qq5XQtDAIuWePbPQGr5GHbSqJ3aMDaLHBKLY8XlXOu9t8YdXK2rpDJOXB29Z8YdXSKadLpsfTsOvLZakHYaBINW6DLDsPKDMRcDXRKw2PtouQ4sgHuLEPK9eE29iI'})//224 bytes
+	let evePrivate = curveJwkToKey(Data({base62: 'Up9gPNaVRu0q8YeR8bGaSbatPKkaUH8h8bGaSbatPK9eT7CXNHlXPNWr8YerScLaB29gT7ZXEX95Ip8h8cjXEX9qTJLlLK5pUbsIQtwuE2s5RNGtRuLrSZ58RbiS4zrMKwDL3LnE6ohL6DHRp8h8cZXEX8vT4wQKcTICtStTZkLTK57Qq5XQtDAIuWePbPQGr5GHbSqJ3aMDaLHBKLY8XlXOu9t8YdXK2rpDJOXB29Z8YdXSKadLpsfTsOvLZakHYaBINW6DLDsPKDMRcDXRKw2PtouQ4sgHuLEPK9eE29iI'}))//a jwk of 224 bytes
 	let secretEve = await curveDerive(evePrivate, bobPublic)
 	ok(secretEve.base62() != secretAlice.base62())//eve can't derive the same secret
+})
+
+test(async () => {//what a key looks like: a public key is 65 bytes, and a private key is 97, starting with its own public key
+	for (let keys of [await curveMakeSigningKeys(), await curveMakeAgreementKeys()]) {
+		ok(keys.publicKey.size() == curve_public_size && keys.publicKey.get(0) == curve_point_full)//65 bytes: the byte 4, then x, then y
+		ok(keys.privateKey.size() == curve_private_size)//97 bytes: the public key, then the secret number
+		ok(keys.privateKey.clipView(0, curve_public_size).base16() == keys.publicKey.base16())//the first 65 bytes of a private key are the public key that goes with it
+	}
+})
+test(async () => {//the premade keys above written out as bytes, with no jwk anywhere; these values pin the key format for any other implementation
+	let signPrivate = Data({base16: '04cfd7b9a773404a60c76636609f36d17c44ad0faaf71f622dd54ad3ab6c04540bec56eb74dcba7a2d53a87e431df9e6b4136a642e6a24b4de9cea8391252767d94f8aabd9f10e29902ce92959aa2af01c3fa467105dff97d9cdfc28d9d8d9e90c'})
+	let signPublic  = Data({base16: '04cfd7b9a773404a60c76636609f36d17c44ad0faaf71f622dd54ad3ab6c04540bec56eb74dcba7a2d53a87e431df9e6b4136a642e6a24b4de9cea8391252767d9'})
+	let message = 'another plaintext message. file 852963, please.'
+	ok(await curveVerify(signPublic, Data({base62: '5pinSlkiWpC73iszJtg5QUsFKcAfxP5lQaOnzEP6MeJUWiQ7ihLRNUpKzF6QiS5Zl6OhksO9Zz9jmoMSFRXlIcQI'}), Data({text: message})))//a signature made earlier still verifies
+	ok(await curveVerify(signPublic, await curveSign(signPrivate, Data({text: message})), Data({text: message})))//and so does one made now, which is different every time
+	ok(!(await curveVerify(signPublic, await curveSign(signPrivate, Data({text: message})), Data({text: message+' '}))))//but not against a message even one space longer
+	ok(!(await curveVerify(signPublic, Data({base62: 'ZLOrDBRVT4gf5FS53He0WFNqCKp4tI2rY9fVYf5bG7ZqGQyHFjM97YCHr660soNiVvxPUuU1KkZuhUtwAia3k8'}), Data({text: message}))))//nor does a signature that was never made with this key
+
+	let alicePrivate = Data({base16: '04562dcf12f2f081d19eca4f9daa24ef5b221de83a053a04f870f501d29284938c0abf73c6d5cf8c6380f893e997f5b2b7d7362218d3c3c0fb45e330f67804574ffbbec72a3c02e0ae17cff39f14daca047a3f7f211c04be7ad052730333c9800c'})
+	let alicePublic  = Data({base16: '04562dcf12f2f081d19eca4f9daa24ef5b221de83a053a04f870f501d29284938c0abf73c6d5cf8c6380f893e997f5b2b7d7362218d3c3c0fb45e330f67804574f'})
+	let bobPrivate   = Data({base16: '04d2d37e7a2e55053bfc92fa3e6dcd4996c9cf1c06fee164c262297d7dd2e65ab8d0b4de7d16e4572b5b1c86743f9fdee6b7bcceaba46e8d6f95f302e0a25c17a9baa886b1b23349a30c8c2747c8d6706ce499d14238d259c4b57755e08dfa662a'})
+	let bobPublic    = Data({base16: '04d2d37e7a2e55053bfc92fa3e6dcd4996c9cf1c06fee164c262297d7dd2e65ab8d0b4de7d16e4572b5b1c86743f9fdee6b7bcceaba46e8d6f95f302e0a25c17a9'})
+	ok((await curveDerive(alicePrivate, bobPublic)).base62() == 'Y0N4czvmiVylHBsDiLdSMdoYiTQ394MYYLXgsgryNar8')//the known shared secret, from alice's side
+	ok((await curveDerive(bobPrivate, alicePublic)).base62() == 'Y0N4czvmiVylHBsDiLdSMdoYiTQ394MYYLXgsgryNar8')//and from bob's
+})
+test(() => {//between our bytes and the web's jwk, both ways
+	let publicKey  = Data({base16: '04cfd7b9a773404a60c76636609f36d17c44ad0faaf71f622dd54ad3ab6c04540bec56eb74dcba7a2d53a87e431df9e6b4136a642e6a24b4de9cea8391252767d9'})
+	let privateKey = Data({base16: '04cfd7b9a773404a60c76636609f36d17c44ad0faaf71f622dd54ad3ab6c04540bec56eb74dcba7a2d53a87e431df9e6b4136a642e6a24b4de9cea8391252767d94f8aabd9f10e29902ce92959aa2af01c3fa467105dff97d9cdfc28d9d8d9e90c'})
+	let publicJwk  = '{"kty":"EC","crv":"P-256","x":"z9e5p3NASmDHZjZgnzbRfEStD6r3H2It1UrTq2wEVAs","y":"7FbrdNy6ei1TqH5DHfnmtBNqZC5qJLTenOqDkSUnZ9k"}'
+	let privateJwk = '{"kty":"EC","crv":"P-256","d":"T4qr2fEOKZAs6SlZqirwHD-kZxBd_5fZzfwo2djZ6Qw","x":"z9e5p3NASmDHZjZgnzbRfEStD6r3H2It1UrTq2wEVAs","y":"7FbrdNy6ei1TqH5DHfnmtBNqZC5qJLTenOqDkSUnZ9k"}'
+
+	ok(curveKeyToJwk(publicKey).text()  == publicJwk)//a public key's jwk holds x and y, the two halves of the point
+	ok(curveKeyToJwk(privateKey).text() == privateJwk)//a private key's holds the same two, and d, the secret number
+	ok(curveJwkToKey(Data({text: publicJwk})).base16()  == publicKey.base16())//and each reads back to the same bytes
+	ok(curveJwkToKey(Data({text: privateJwk})).base16() == privateKey.base16())
+
+	let fromPlatform = '{"crv":"P-256","ext":true,"key_ops":["verify"],"kty":"EC","x":"z9e5p3NASmDHZjZgnzbRfEStD6r3H2It1UrTq2wEVAs","y":"7FbrdNy6ei1TqH5DHfnmtBNqZC5qJLTenOqDkSUnZ9k"}'
+	ok(curveJwkToKey(Data({text: fromPlatform})).base16() == publicKey.base16())//a jwk the platform exported names its uses and lists its fields in another order, and reads to the same key
 })
 
 test(async () => {//alice signs an open letter that anyone can verify is from her
 	let alice = await curveMakeSigningKeys()
 
 	let letter = 'To whom it may concern: the bridge grant is approved and construction may begin.'
-	let signature = await curveSign(alice.privateKey, letter)
+	let signature = await curveSign(alice.privateKey, Data({text: letter}))
 
-	ok(await curveVerify(alice.publicKey, signature, letter))//anyone with alice's public key can verify
+	ok(await curveVerify(alice.publicKey, signature, Data({text: letter})))//anyone with alice's public key can verify
 
 	let tampered = 'To whom it may concern: the bridge grant is denied.'
-	ok(!(await curveVerify(alice.publicKey, signature, tampered)))//tampered letter fails
+	ok(!(await curveVerify(alice.publicKey, signature, Data({text: tampered}))))//tampered letter fails
 })
 test(async () => {//alice sends bob a private message; bob knows only alice could have sent it
 	let aliceSign = await curveMakeSigningKeys()//alice's signing keypair (ECDSA)
@@ -1523,7 +1620,7 @@ test(async () => {//alice sends bob a private message; bob knows only alice coul
 
 	//alice composes and signs her message
 	let message = 'Dear Bob, meet me at the library at noon.'
-	let signature = await curveSign(aliceSign.privateKey, message)
+	let signature = await curveSign(aliceSign.privateKey, Data({text: message}))
 
 	//alice derives the shared secret with bob and encrypts message+signature together
 	let sharedKey = await curveDerive(aliceAgree.privateKey, bobAgree.publicKey)
@@ -1535,7 +1632,7 @@ test(async () => {//alice sends bob a private message; bob knows only alice coul
 	ok(opened.message == message)//bob reads the message
 
 	//bob verifies alice's signature to confirm she wrote it
-	ok(await curveVerify(aliceSign.publicKey, Data({base62: opened.signature}), opened.message))
+	ok(await curveVerify(aliceSign.publicKey, Data({base62: opened.signature}), Data({text: opened.message})))
 })
 
 /*
@@ -1696,13 +1793,15 @@ export async function totpValidate({secret, code, now}) {//only pass in tick cou
 	}
 	return false//no match found
 }
+const totp_counter_size = 8//the standard hashes the count of periods as an 8 byte number
+const totp_counter_offset = 4//and our count fits in 32 bits, so it sits in the last 4 of those bytes
 //generate the same code the authenticator app does
 export async function totpGenerate({secret, now}) {//exported for demonstration components only, ttd february
 
 	//counter: given a number of milliseconds since the start of 1970, generate the 8 bytes to hash
 	let period = Math.floor(now / (totpConstants.period * Time.second))
-	let counter = new Uint8Array(8)
-	;(new DataView(counter.buffer)).setUint32(4, period, false)//store in last 4 bytes, big-endian
+	let counter = new Uint8Array(totp_counter_size)
+	;(new DataView(counter.buffer)).setUint32(totp_counter_offset, period, false)//store in last 4 bytes, big-endian
 	let array = (await hmacSign('SHA-1', secret, Data({array: counter}))).array()
 
 	//truncate: turn the hmac signature into the short code of numerals
@@ -1775,76 +1874,104 @@ test(async () => {
 //                                            
 // https://en.wikipedia.org/wiki/Hashcash
 
+/*
+Hash cash makes a page do some work before the server will listen to it. The page mines a ticket, which takes it seconds, and the server checks the ticket, which takes it a millisecond. A person filling out a form never notices the cost, and someone trying to submit that form a million times has to pay it a million times.
+
+The work is a puzzle: find a number that, written after some given text, makes the SHA-256 hash of the whole thing start with enough 0 bits. There is no way to find one except to try numbers, and each try wins with the same small chance, so asking for one more 0 bit doubles the work.
+
+A ticket here holds a bucket of puzzles rather than one. A single hard puzzle is a lottery: on average it takes a certain number of tries, but one page in twenty needs three times that many, and an unlucky one needs ten times. The same work split across many easier puzzles takes the same time on average and far steadier time in practice, since a slow puzzle and a quick one even out. Friendly Captcha's developer wrote up the reasoning at https://dev.to/gzuidhof/controlling-variance-and-progress-in-proof-of-work-algorithms-26ka and their product splits its work the same way.
+
+More puzzles make the time steadier but the ticket longer, and the gain runs out: the spread shrinks with the square root of how many puzzles there are. The defaults below are 20 puzzles of 14 bits each. On an Apple M2, which is about as fast as a recent phone, that takes four or five seconds most of the time, and nearly always between two and a half and six. Twenty fits in a handful, leaves each puzzle real work, about sixteen thousand tries, and takes away the page that waits half a minute.
+
+All the puzzles in a ticket share one header, the settings they were mined to, a random nonce the page makes up, and the time the page says it is. Each puzzle is that header, then the puzzle's number, then the solution, so a solution can't be moved to another place in the ticket or to another ticket. The ticket is the header and then every solution, all separated by periods.
+
+What this does not do is tell a person from a machine. Code written for the purpose hashes far faster than a page can. Hash cash puts a price on bulk abuse; it doesn't stop a determined attacker.
+*/
 const hash_cash_pepper = 'Fuji'//prevent 🌈 table attacks
-const hash_cash_size = 16//bytes
-const hash_cash_difficulty = 14//leading 0 bits
-const hash_cash_expiration = 4*Time.second
+const hash_cash_size = 16//bytes of random nonce the page makes up, so no two tickets are alike
+const hash_cash_difficulty = 14//leading 0 bits the hash of each puzzle must start with; one more doubles the work
+const hash_cash_quantity = 20//puzzles in a ticket; more makes the time to mine one steadier, and the ticket longer
+const hash_cash_expiration = Time.minute//how far the time in a ticket may be from the server's clock, either way; room for the mining, a slow device, and a page clock that's off
+const hash_cash_header_parts = 5//the pepper, nonce, time, difficulty, and quantity that start a ticket, before its solutions
+const hash_cash_tries_per_breath = 10_000//how many tries the page makes before it pauses to let the browser's main thread breathe
 
-let hashCashSet = new Set()//box of valid tickets taken for best effort prevention of double-spends
-const hash_cash_set_capacity = 10_000//each isolate has max 128mib memory ⛅ a Set of 10k ~22 character strings take ~1mib of heap
-
-//the page takes time to mine a valid ticket for the server, to spec and with a recent timestamp now
-async function hashCashMine({pepper, size, difficulty, now}) {
+//the page takes time to mine a valid ticket for the server, to the server's stated requirements and with a recent timestamp now
+async function hashCashMine({now, pepper = hash_cash_pepper, size = hash_cash_size, difficulty = hash_cash_difficulty, quantity = hash_cash_quantity}) {
 	let nonce = Data({random: size})//page quickly makes its own challenge...
-	let solution = 0
 	let began = Now()//keep track of how long this takes us
-	while (true) {//...but then has to do real work to solve it
-		let ticket = `${solution}.${pepper}.${nonce.base62()}.${now}.${difficulty}`
-		let array = (await Data({text: ticket}).hash()).array()
-		if (countLeadingZeros(array) >= difficulty) return {ticket, duration: Now() - began}//mined a winning ticket!
-		solution++//try again
-		if (solution % 10_000 == 0) await new Promise(resolve => setTimeout(resolve, 0))//let the browser's main thread breathe while the page is mining a solution
-	}
+	let ticket = await _hashCashSolve({pepper, nonce, now, difficulty, quantity})//...but then has to do real work to solve it
+	return {ticket, duration: Now() - began}
 }
-//the server quickly validates a ticket like "21671.Fuji.DxmepKZiqdtINERQvAHXrj.1763757228065.14"
-async function hashCashValidate({ticket, now}) {
+async function _hashCashSolve({pepper, nonce, now, difficulty, quantity}) {//the work itself, a function of its inputs: the same nonce always mines the same ticket
+	checkText(pepper); if (pepper.includes('.')) toss('data', {pepper})//a period would look like the end of the pepper
+	checkInt1(now); checkInt0(difficulty); checkInt1(quantity)
+	let header = `${pepper}.${nonce.base62()}.${now}.${difficulty}.${quantity}`//what every puzzle in this ticket shares
+	let solutions = []
+	let tries = 0//across the whole ticket, to know when to breathe
+	for (let puzzle = 0; puzzle < quantity; puzzle++) {
+		let solution = 0//the first number that wins is the solution, so the ticket holds the smallest one for each puzzle
+		while (!(await _hashCashWins({header, puzzle, solution, difficulty}))) {
+			solution++//try again
+			tries++; if (tries % hash_cash_tries_per_breath == 0) await new Promise(resolve => setTimeout(resolve, 0))
+		}
+		solutions.push(solution)
+	}
+	return `${header}.${solutions.join('.')}`//a ticket like "Fuji.DxmepKZiqdtINERQvAHXrj.1763757228065.14.20.21671.503.9912" and seventeen more solutions
+}
+async function _hashCashWins({header, puzzle, solution, difficulty}) {//does this solution win this puzzle?
+	let hash = await Data({text: `${header}.${puzzle}.${solution}`}).hash()//the puzzle's number rides in what we hash, so a solution only works in its own place
+	return countLeadingZeros(hash.array()) >= difficulty//sufficiently strong; some solutions will be stronger than required!
+}
+//the server quickly validates a ticket against the same requirements it stated
+//spent is a Set the caller keeps, where we look for, and leave, the nonce of each ticket we accept
+async function hashCashValidate({ticket, now, spent, pepper = hash_cash_pepper, size = hash_cash_size, difficulty = hash_cash_difficulty, quantity = hash_cash_quantity, expiration = hash_cash_expiration}) {
 	let parts = ticket.split('.')
-	if (parts.length != 5) return false
-	let [solutionText, pepper, nonceText, birthdayText, difficultyText] = parts
+	if (parts.length != hash_cash_header_parts + quantity) return false//the header, then one solution for each puzzle we asked for
+	let [pepperText, nonceText, birthdayText, difficultyText, quantityText] = parts
 
-	//solution must be a 0+ integer
-	let solution = textToInt(solutionText)//this does a round trip check
-
-	//pepper must be present and correct to our specification
-	if (pepper != hash_cash_pepper) return false
+	//pepper, difficulty, and quantity must be present and correct to our specification
+	if (pepperText != pepper) return false
+	if (textToInt(difficultyText) != difficulty) return false//this does a round trip check
+	if (textToInt(quantityText) != quantity) return false
 
 	//nonce size must be to spec
 	let nonce = Data({base62: nonceText})//and valid base62, this does a round trip check
-	if (nonce.size() != hash_cash_size) return false
-	if (hashCashSet.has(nonce.base62())) return false//ooh, a page tried to use the same ticket again!
+	if (nonce.size() != size) return false
+	if (spent.has(nonceText)) return false//ooh, a page tried to use the same ticket again!
 
 	//ticket must not be expired
 	let birthday = textToInt(birthdayText)//when the page says they made the ticket, page clock not trusted or synchronized!
-	if (birthday < now - hash_cash_expiration || birthday > now + hash_cash_expiration) return false//now from trusted server clock
+	if (birthday < now - expiration || birthday > now + expiration) return false//now from trusted server clock
 
-	//difficulty must be to spec
-	let difficulty = textToInt(difficultyText)
-	if (difficulty != hash_cash_difficulty) return false
-
-	//and ticket must be winning
-	let hash = await Data({text: `${solution}.${pepper}.${nonce.base62()}.${birthday}.${difficulty}`}).hash()
-	let valid = countLeadingZeros(hash.array()) >= difficulty//sufficiently strong; some tickets will be stronger than required!
-	if (valid) {//manage the ticket box 🎟️ don't let a page spam the box with tickets that aren't valid!
-		hashCashSet.add(nonce.base62())//put the used nonce in the box, short strings like "ogyvFOlYjZBj6xOrVtilmO"
-		if (hashCashSet.size > hash_cash_set_capacity) hashCashSet = new Set()//toss out a full box way before it weighs down this isolate
+	//and every solution must be winning
+	let header = parts.slice(0, hash_cash_header_parts).join('.')
+	for (let puzzle = 0; puzzle < quantity; puzzle++) {
+		let solution = textToInt(parts[hash_cash_header_parts + puzzle])
+		if (!(await _hashCashWins({header, puzzle, solution, difficulty}))) return false
 	}
-	return valid
+	spent.add(nonceText)//put the used nonce in the box 🎟️ only now, so a page can't spam the box with tickets that aren't valid
+	return true
 }
-noop(async () => {
+noop(async () => {//mine one ticket to the default settings and validate it; about four seconds
 	let now = Now()//outside this demonstration, the page and server clocks won't be synchronized, of course
-	let {ticket, duration} = await hashCashMine({//page must do work to make a winning ticket to the server's stated requirements
-		pepper: hash_cash_pepper,
-		size: hash_cash_size,
-		now,
-		difficulty: 14,//14 and 15 almost all quick, 16 some meaty, 17 several seconds difficult; easy to roll an outlier, though
-	})
-	let valid = await hashCashValidate({ticket, now})
-	log(look({now, ticket, duration, valid}))
+	let spent = new Set()//the server's box of nonces from tickets it has taken, for best effort prevention of double-spends
+	//a Set of 10k ~22 character strings takes ~1mib of heap, and each isolate has max 128mib memory ⛅ so a real caller empties a full box way before it weighs the isolate down
+	let {ticket, duration} = await hashCashMine({now})//page must do work to make a winning ticket to the server's stated requirements
+	let valid = await hashCashValidate({ticket, now, spent})
+	let again = await hashCashValidate({ticket, now, spent})//the same ticket a second time
+	log(look({now, ticket, duration, valid, again}))
 	/*
 	ttd november2025, but to use this you'd have to add the bucket of easy puzzles improvement:
 	Generate N=10 independent nonces and mine them in parallel at easier difficulty (reduce by ~log₂(N) bits). Take the first 10 solutions that complete and abort the rest using AbortController - just check signal?.aborted in your tight loop and return null when cancelled. This works because you're racing independent attempts: fast winners finish while unlucky slow ones get cancelled, giving much tighter timing variance.
 	With N=10, your variance drops ~3x: instead of "50% chance of 2x longer/shorter", you get "50% chance of ~20% longer/shorter". For 1 second target with N=10 proofs, use difficulty=10 for individual proofs (vs difficulty=14 for a single proof). Each proof averages ~10ms, so 10 proofs ≈ 100ms total with predictable timing.
 	*/
+})
+noop(async () => {//mine a run of tickets to see how steady the time is; change the settings here to try others
+	let difficulty = hash_cash_difficulty, quantity = hash_cash_quantity, tickets = 12
+	let durations = []
+	for (let i = 0; i < tickets; i++) durations.push((await hashCashMine({now: Now(), difficulty, quantity})).duration)
+	durations.sort((a, b) => a - b)
+	log(`${tickets} tickets of ${quantity} puzzles at ${difficulty} bits: fastest ${durations[0]}ms, middle ${durations[Math.floor(tickets / 2)]}ms, slowest ${durations[tickets - 1]}ms`)
 })
 function countLeadingZeros(array) {//count how many 0 bits the given array starts with
 	let zeros = 0
@@ -1856,6 +1983,53 @@ function countLeadingZeros(array) {//count how many 0 bits the given array start
 	}
 	return zeros//the array is all 0s, actually
 }
+test(async () => {//a fixed nonce always mines the same ticket, so these values pin the format for any other implementation
+	let settings = {pepper: 'Fuji', difficulty: 6, quantity: 4}//easy puzzles, so mining takes a few hundred tries rather than seconds
+	let now = 1763757228065
+	let nonce = Data({base16: '000102030405060708090a0b0c0d0e0f'})
+	let ticket = await _hashCashSolve({...settings, nonce, now})
+	ok(ticket == 'Fuji.11421lI50jS82IdB31rE3l.1763757228065.6.4.114.65.62.56')//the header's five parts, then the smallest solution to each of the four puzzles
+
+	async function valid(ticket, different) { return await hashCashValidate({ticket, now, spent: new Set(), ...settings, ...different}) }//validate with a fresh box, and one thing different
+	ok(await valid(ticket))//the happy path
+
+	ok(!(await valid(ticket, {pepper: 'Kita'})))//a server asking for anything different turns the ticket away: another pepper
+	ok(!(await valid(ticket, {difficulty: 7})))//harder puzzles
+	ok(!(await valid(ticket, {quantity: 5})))//more of them
+	ok(!(await valid(ticket, {quantity: 3})))//or fewer, so a ticket can't be trimmed either
+	ok(!(await valid(ticket, {size: 32})))//or a longer nonce
+
+	ok(await valid(ticket, {now: now + Time.minute}))//the time in a ticket can be a minute behind the server's clock
+	ok(!(await valid(ticket, {now: now + Time.minute + 1})))//but no older
+	ok(await valid(ticket, {now: now - Time.minute}))//or a minute ahead, for a page whose clock runs fast
+	ok(!(await valid(ticket, {now: now - Time.minute - 1})))
+
+	ok(!(await valid(ticket.replace('.114.65.', '.115.65.'))))//a wrong solution to the first puzzle
+	ok(!(await valid(ticket.replace('.114.65.', '.65.114.'))))//and two right solutions in each other's places, since each only wins its own puzzle
+	ok(!(await valid(ticket.replace('1763757228065', '1763757228066'))))//and a ticket moved to another time, as the time is in what every puzzle hashes
+
+	let spent = new Set()//now one box across several tickets, the way a server keeps it
+	ok(await hashCashValidate({ticket, now, spent, ...settings}))
+	ok(spent.has('11421lI50jS82IdB31rE3l'))//accepting a ticket leaves its nonce in the box
+	ok(!(await hashCashValidate({ticket, now, spent, ...settings})))//so the same ticket can't be spent twice
+	let spent2 = new Set()
+	ok(!(await hashCashValidate({ticket: ticket.replace('.114.65.', '.115.65.'), now, spent: spent2, ...settings})))
+	ok(spent2.size == 0)//and a ticket that fails leaves nothing behind
+})
+test(async () => {//mine a ticket with a fresh random nonce, as a page would
+	let now = Now()
+	let {ticket} = await hashCashMine({now, difficulty: 4, quantity: 3})//very easy, a few dozen tries
+	ok(ticket.split('.').length == hash_cash_header_parts + 3)
+	ok(await hashCashValidate({ticket, now, spent: new Set(), difficulty: 4, quantity: 3}))
+	ok(!(await hashCashValidate({ticket, now, spent: new Set()})))//but it's nowhere near what the default settings ask
+})
+test(() => {
+	ok(countLeadingZeros(Data({base16: 'ff'}).array()) == 0)
+	ok(countLeadingZeros(Data({base16: '7f'}).array()) == 1)
+	ok(countLeadingZeros(Data({base16: '01'}).array()) == 7)
+	ok(countLeadingZeros(Data({base16: '0003ff'}).array()) == 14)//fourteen 0 bits, what a default puzzle asks for
+	ok(countLeadingZeros(Data({base16: '0000'}).array()) == 16)//all of them
+})
 
 
 

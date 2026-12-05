@@ -44,11 +44,11 @@ async function onSignIn() {
 
 	//hash password with user's cycles
 	refOutput.value = 'Verifying...'
-	let hash = await passwordHash({
+	let hash = (await passwordHash({
 		passwordText: refPassword.value,
 		cycles: cyclesTask.cycles,
 		saltData: Data({base62: Key('password, salt, public')}),
-	})
+	})).base32()
 
 	//sign in
 	let signInTask = await credentialStore.signIn({userIdentifier: refUserIdentifier.value, hash})

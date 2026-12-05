@@ -57,19 +57,19 @@ async function hash() {//returns {newHash, newCycles, currentHash?} - called int
 
 	//hash current password if changing existing
 	if (props.cycles > 0) {
-		result.currentHash = await passwordHash({
+		result.currentHash = (await passwordHash({
 			passwordText: refCurrentPassword.value,
 			cycles: props.cycles,
 			saltData: Data({base62: Key('password, salt, public')}),
-		})
+		})).base32()
 	}
 
 	//hash new password
-	result.newHash = await passwordHash({
+	result.newHash = (await passwordHash({
 		passwordText: refNewPassword.value,
 		cycles: newCycles,
 		saltData: Data({base62: Key('password, salt, public')}),
-	})
+	})).base32()
 
 	refOutput.value = ''
 	return result

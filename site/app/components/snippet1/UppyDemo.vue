@@ -20,11 +20,11 @@ const uploads = new Map()//one entry per file upload attempt, keyed by file.id f
 async function onPasswordEnter() {
 	if (!refPassword.value.trim()) return//nothing typed but spaces; trim only to ask, as spaces in a password are part of it
 	refStatus.value = 'Hashing...'
-	let hash = await passwordHash({
+	let hash = (await passwordHash({
 		passwordText: refPassword.value,
 		cycles: Number(Key('upload demonstration password cycles, public')),
 		saltData: Data({base62: Key('password, salt, public')}),
-	})
+	})).base32()
 	refStatus.value = 'Checking...'
 	let task = await fetchWorker('/media', 'MediaUploadPermission.', {hash})
 	if (task.success) {

@@ -19,11 +19,11 @@ async function onEnter() {
 
 	//basic first method with a uniform number of cycles
 	let t = Now()
-	let b32 = await passwordHash({
+	let b32 = (await passwordHash({
 		passwordText: refInput.value,
 		cycles,
 		saltData: Data({base62: Key('password, salt, public')}),
-	})
+	})).base32()
 	let duration = Now() - t
 
 	refOutput.value = `${b32} hashed from ${commas(cycles * 100_000)} cycles in ${duration}ms on ${sayTick(t)}.`
