@@ -565,9 +565,9 @@ export function validatePost(raw, limit) {//returns an array of paragraphs
 //  \__,_|\___|\__|_|\___/|_| |_|
 //                               
 
-export function checkAction(action) { if (!isAction(action)) toss('form', {action}) }
+export function checkAction(action) { if (!isAction(action)) toss('form', {action}); return action }
 export function checkActions({action, actions}) { if (actions?.length && !isActions({action, actions})) toss('form', {action, actions}) }//optional convenience for api endpoint code; only checks if actions list is provided
-export function checkActionOrBlank(action) { if (!isActionOrBlank(action)) toss('form', {action}) }
+export function checkActionOrBlank(action) { if (!isActionOrBlank(action)) toss('form', {action}); return action }
 function isAction(action) {
 	return isText(action) && /^[A-Z][A-Za-z0-9]*\.$/.test(action)
 }

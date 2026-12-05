@@ -6,8 +6,8 @@ import {//from core
 Time, inSeconds, textToTick,
 say, look, defined, checkSameText, sameText,
 Tag, checkTag, isTag,
-Data, encryptSymmetric, encryptData, decryptData, hash_length, hashText, hmacSign,
-makePlain, makeObject, makeText, isPlain,
+Data, encryptSymmetric, encryptData, decryptData, hash_length, hashText, checkHash, hmacSign,
+makePlain, makeObject, makeText, isPlain, checkPlain,
 randomBetween,
 safefill, deindent, cutAfterLast,
 random32,
@@ -15,7 +15,7 @@ random32,
 import {//from level0
 Now, sayDate, sayTick, isExpired,
 log, logTo, noop, test, ok, toss,
-checkInt0, checkInt1, isInt, isInt1, isText, checkText, checkString,
+checkInt, checkInt0, checkInt1, isInt1, isText, checkText, checkString,
 toStringOrBlank,
 parseKeyFile, parseKeyBlock, lookupKey, listAllKeyValues,
 sameIgnoringCase, sameIgnoringTrailingSlash,
@@ -1899,51 +1899,22 @@ test(() => {
 function checkQueryCell(title, cell){//in a column with the given title, check the value in a cell
 	if (!isQueryTitle(title)) toss('check title', {title, cell})
 	let type = _type(title)
-	if      (type == 'tag')  checkQueryTag(cell)
-	else if (type == 'hash') checkQueryHash(cell)
-	else if (type == 'text') checkQueryText(cell)
-	else if (type == 'json') checkQueryJson(cell)
-	else                     checkQueryInt(cell)
+	if      (type == 'tag')  checkTag(cell)
+	else if (type == 'hash') checkHash(cell)
+	else if (type == 'text') checkString(cell)//text in a cell can be blank
+	else if (type == 'json') checkPlain(cell)//a json cell is exactly a plain object of plain data, which core knows how to recognize
+	else                     checkInt(cell)//a cell with no type suffix holds an integer, and negative ones are fine here, unlike a count
 }
 function _type(s) {//from a column title like "name_type", clip out "type"
 	let i = s.lastIndexOf('_')
 	return i == -1 ? s : s.slice(i + 1)//return whole thing if not found
 }
 
-function checkQueryTag(cell)  { if (!isQueryTag(cell))  toss('check', {cell}) }
-function checkQueryHash(cell) { if (!isQueryHash(cell)) toss('check', {cell}) }
-function checkQueryText(cell) { if (!isQueryText(cell)) toss('check', {cell}) }
-function checkQueryInt(cell)  { if (!isQueryInt(cell))  toss('check', {cell}) }
-function checkQueryJson(cell) { if (!isPlain(cell))     toss('check', {cell}) }//a json cell is exactly a plain object of plain data, which core knows how to recognize
-
-function checkQueryTagOrBlank(cell) { if (!isQueryTagOrBlank(cell)) toss('check', {cell}) }
-function isQueryTagOrBlank(cell) {
-	return cell === '' || isQueryTag(cell)
-}
-test(() => {
-	ok(isQueryTagOrBlank(''))
-	ok(isQueryTagOrBlank('21j3i1DJMw6JPkxYgTt1B'))
-	ok(!isQueryTagOrBlank(' '))//space not valid
-	ok(!isQueryTagOrBlank('21j3i1DJMw6JPkxYgTt1B2'))//too long
-})
-
-//these simple and nearby functions keep us safe from making a bad query or storing bad data
-function isQueryText(s) {//text must be a string, can be blank, can contain weird characters
-	return typeof s == 'string'
-}
+//this simple and nearby function keeps us safe from making a bad query
 function isQueryTitle(s) {//table names and column titles are like "some_name_text"
 	return (
 		typeof s == 'string' && s.length > 0 && s.length <= 63 &&//PostgreSQL table and column names must fit in 63 bytes
 		/^[a-z](?:[a-z0-9_]*[a-z0-9])?$/.test(s))//lowercase, can have numerals but not start with one, can have underscores but not start or end with one
-}
-function isQueryTag(s) {//a tag must be 21 letters and numbers
-	return typeof s == 'string' && s.length == 21 && /^[A-Za-z0-9]+$/.test(s)
-}
-function isQueryHash(s) {//a sha256 hash value in base32 without padding is 52 A-Z and 2-7
-	return typeof s == 'string' && s.length == hash_length && /^[A-Z2-7]+$/.test(s)
-}
-function isQueryInt(i) {//any whole number javascript holds exactly, because a column may hold negative numbers
-	return isInt(i)
 }
 test(() => {
 	checkQueryRow({
@@ -1974,14 +1945,6 @@ test(() => {
 })
 test(() => {
 
-	//text in a cell in the database can be blank
-	ok(isQueryText('hi'))
-	ok(isQueryText(''))
-	//text can't be nothing or a non-string, though
-	ok(!isQueryText())
-	ok(!isQueryText(0))
-	ok(!isQueryText(null))
-
 	//table names and column titles are like "name" or "some_longer_name"
 	ok(isQueryTitle('name'))
 	ok(isQueryTitle('some_longer_name'))
@@ -2002,28 +1965,5 @@ test(() => {
 	ok(isQueryTitle('a2'))
 	ok(!isQueryTitle('2b'))
 	ok(!isQueryTitle('2'))
-
-	//there are lots of tags in the database; they must be 21 letters or numbers
-	ok(!isQueryTag(''))
-	ok(!isQueryTag('f26mjatF7WxmuXjv0Iid'))//too short
-	ok( isQueryTag('f26mjatF7WxmuXjv0Iid0'))//looks good
-	ok(!isQueryTag('f26mjatF7WxmuXjv0Ii_0'))//invalid character
-	ok(!isQueryTag('f26mjatF7WxmuXjv0Iid0a'))//too long
-
-	//hashes in the database are also common; we're using sha256 and base32 without padding
-	ok(!isQueryHash(''))
-	ok(!isQueryHash('3LZ6DTMBR2LHVN66AF4I2UU3BK5NFMZEVPH5UWEF3O7A3PMGO3E'))//too short
-	ok( isQueryHash('3LZ6DTMBR2LHVN66AF4I2UU3BK5NFMZEVPH5UWEF3O7A3PMGO3EA'))//looks good
-	ok(!isQueryHash('3LZ6DTMBR2LHVN66AF4I2UU3BK5NFMZEVPH5UWEF3O7A3PMGO38A'))//invalid character
-	ok(!isQueryHash('3LZ6DTMBR2LHVN66AF4I2UU3BK5NFMZEVPH5UWEF3O7A3PMGO3EA2'))//too long
-
-	//a cell with no type suffix holds an integer, and negative ones are fine here, unlike a count; what an integer must be, and everything it can't be, is isInt's own test
-	ok(isQueryInt(0))
-	ok(isQueryInt(-500))
-	ok(isQueryInt(1737493381245))
-	//chat suggested 012 decimal, which is just 10
-	//strict mode blocks code with negative decimal like -09
-	//negative zero literal, -0, makes it through, but -0+'' is "0"
-	//and more importantly there is no negative 0 in PostgreSQL's BIGINT; one would get stored as regular zero
 })
 

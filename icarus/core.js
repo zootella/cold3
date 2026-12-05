@@ -761,7 +761,8 @@ export function Tag() {//generate a new universally unique double-clickable tag 
 }
 
 //make sure a tag is exactly 21 letters and numbers, for the database
-export function checkTagOrBlank(s) { if (s === ''); else checkTag(s); return s }
+export function checkTagOrBlank(s) { if (!isTagOrBlank(s)) toss('data', {s}); return s }
+export function isTagOrBlank(s) { return s === '' || isTag(s) }//a cell that holds a tag or the blank; === because 0 and false are not the blank
 export function checkTag(s) { if (!isTag(s)) toss('data', {s}); return s }//return to pass valid tag through
 export function isTag(s) {
 	return (
@@ -776,8 +777,11 @@ test(() => {
 	ok(!isTag('AgKxru95C7jFp5iPuK9_7'))//invalid character
 
 	ok(!isTag(''))
-	checkTagOrBlank('')
-	checkTagOrBlank('21j3i1DJMw6JPkxYgTt1B')
+	ok(isTagOrBlank(''))//the blank is fine here
+	ok(isTagOrBlank('21j3i1DJMw6JPkxYgTt1B'))//and so is a tag
+	ok(!isTagOrBlank(' ') && !isTagOrBlank(0) && !isTagOrBlank())//but nothing in between, and nothing that only compares equal to blank
+	ok(checkTagOrBlank('') === '')//passes the value through, even the blank
+	ok(checkTagOrBlank('21j3i1DJMw6JPkxYgTt1B') == '21j3i1DJMw6JPkxYgTt1B')
 })
 
 
@@ -948,11 +952,10 @@ test(() => {
 //compute the 32 byte SHA-256 hash value of data
 export const hash_size = 32//the hash value is 32 bytes
 export const hash_length = 52//which is 52 characters in base 32 without padding
-export function checkHash(s) {
-	checkText(s); if (s.length != hash_length) toss('data', {s})
-	Data({base32: s})//this will do a round trip check and throw if not ok, but may be slow for every request
-}
-export function checkHashOrBlank(s) { if (s === ''); else checkHash(s); return s }//a cell that holds a hash or the blank, like credential_table's hash_text
+export function checkHash(s) { if (!isHash(s)) toss('data', {s}); return s }
+export function isHash(s) { return typeof s == 'string' && /^[A-Z2-7]{51}[AQ]$/.test(s) }//52 base32 characters hold 260 bits and a hash is 256, so the last character's four spare bits must be zero, leaving it A or Q
+export function checkHashOrBlank(s) { if (!isHashOrBlank(s)) toss('data', {s}); return s }
+export function isHashOrBlank(s) { return s === '' || isHash(s) }//a cell that holds a hash or the blank, like credential_table's hash_text
 export async function hashText(s) {//convenience function which goes text encoder to base 32
 	return (await hashData(Data({text: s}))).base32()//uses Normalization Form C inside Data
 }
@@ -964,12 +967,26 @@ export async function hashData(data) {
 	return Data({buffer: await crypto.subtle.digest('SHA-256', data.array())})
 }
 test(() => {
-	checkHash('OJW3O2W4BCQTNLXSZPFMOTMVRSAXI354UD4HIHNQC6U35ZW3QZBA')//fine
-	//also tried blank, bad character, too short, too long
-	checkHashOrBlank('OJW3O2W4BCQTNLXSZPFMOTMVRSAXI354UD4HIHNQC6U35ZW3QZBA')//a real hash passes
-	checkHashOrBlank('')//and so does the blank
-	let tossed = false; try { checkHashOrBlank('not a hash') } catch (e) { tossed = true }
-	ok(tossed)//but nothing in between
+	let h = 'OJW3O2W4BCQTNLXSZPFMOTMVRSAXI354UD4HIHNQC6U35ZW3QZBA'//a real hash
+	ok(isHash(h))
+	ok(isHash(random32()))//and what a fresh one looks like
+
+	ok(!isHash())//nothing
+	ok(!isHash(''))//blank
+	ok(!isHash(h.slice(1)))//too short
+	ok(!isHash(h+'A'))//too long
+	ok(!isHash(h.toLowerCase()))//our base32 is uppercase only
+	ok(!isHash('1'+h.slice(1)))//base32 has no 0, 1, 8, or 9
+	ok(!isHash(' '+h.slice(1)))//nor any space
+
+	ok(isHash(h.slice(0, -1)+'Q'))//the last character can be A or Q
+	ok(!isHash(h.slice(0, -1)+'B'))//and nothing else, as B would set a bit past the end of the hash
+
+	ok(checkHash(h) == h)//passes the value through
+	ok(isHashOrBlank(h) && isHashOrBlank(''))//a real hash passes, and so does the blank
+	ok(!isHashOrBlank(' ') && !isHashOrBlank('not a hash') && !isHashOrBlank(0))//but nothing in between
+	ok(checkHashOrBlank(h) == h)//passes the value through
+	ok(checkHashOrBlank('') === '')//even the blank
 })
 test(async () => {
 	ok((await hashText('example')) == 'KDMFRYEYL3GH6YCBRKXQZRNLLB7UFQSXBKEEBFNJ5DGKZUHWKROA')
@@ -2878,7 +2895,7 @@ test(() => { if (true) return//leave false because errors are slow; this is just
 })
 
 //makePlain above forces a value into plain form, changing whatever it must; these ask instead, and refuse rather than convert
-export function checkPlain(o) { if (!isPlain(o)) toss('type', {o}) }
+export function checkPlain(o) { if (!isPlain(o)) toss('type', {o}); return o }
 export function isPlain(o) {//true if o is a plain object of plain data--the shape that stores in a json cell, prints, parses, and hashes without anything changing on the way
 	if (typeof o != 'object' || o === null || Array.isArray(o)) return false//the top is always an object, never an array, null, or text someone already stringified
 	if (!_plainValue(o, new WeakSet())) return false//and everything inside is plain data that a trip through print and parse can't change

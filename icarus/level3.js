@@ -1093,7 +1093,7 @@ export async function credentialGet({userTag}) {//get all the credential informa
 	//ttd november2025
 }
 export function isEvent(event) { return event == 'Challenged.' || event == 'Proven.' }//true for the two stages a credential row can be in, a flow in flight or a credential held, and nothing else
-export function checkEvent(event) { if (!isEvent(event)) toss('check', {event}) }
+export function checkEvent(event) { if (!isEvent(event)) toss('check', {event}); return event }
 test(() => {
 	ok(isEvent('Challenged.') && isEvent('Proven.'))
 	ok(!isEvent('Mentioned.') && !isEvent('Validated.') && !isEvent('proven.') && !isEvent('') && !isEvent(4))//a mention is a ledger row, never a credential row

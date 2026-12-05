@@ -16,8 +16,8 @@ checkSameText, sameText,
 makePlain, makeObject, makeText,
 safefill, deindent,
 
-Tag, isTag, checkTag, checkTagOrBlank,
-checkHash,
+Tag, isTag, checkTag, checkTagOrBlank, isTagOrBlank,
+checkHash, isHash,
 
 dog, logAudit, logAlert,
 awaitDog, awaitLogAudit, awaitLogAlert,
