@@ -286,10 +286,10 @@ Outline, textToOutline, dataToOutline,
 
 Tag, tagLength, checkTagOrBlank, isTagOrBlank, checkTag, isTag,
 randomBetweenLight, randomBetween, otpPrefix, otpGenerate,
-hash_size, hash_length, checkHash, isHash, hashData, hashText, hashObject, random32,
+hashSize, hashLength, checkHash, isHash, sha256, hashText, hashObject, random32,
 passwordBits, passwordStrength, passwordCycles, passwordHash,
 encryptData, decryptData, encryptSymmetric,
-hmacSign,
+hmacSha1, hmacSha256,
 rsaEncrypt, rsaDecrypt,
 curveMakeSigningKeys, curveSign, curveVerify, curveMakeAgreementKeys, curveDerive,
 totpEnroll, totpIdentifier, totpValidate, totpGenerate, totpConstants, checkTotpSecret, checkTotpCode,
@@ -306,6 +306,6 @@ sayPlural, sayHugeInteger, saySize4, sayNumber4,
 hashFile, hashStream, hashProtocol,
 
 liveBox,
-prefix_alphabet, prefix1, prefix2,
+prefixAlphabet, prefix1, prefix2,
 
 } from './core.js'

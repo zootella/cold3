@@ -9,7 +9,7 @@ tagLength, Tag, checkTagOrBlank, isTagOrBlank, checkTag, isTag,
 Bin, Data, checkSizeStartEnd, randomBetween,
 cut,
 fraction, exponent, int, big,
-hash_size, hash_length, hashText, isHash, isHashOrBlank, given,
+hashSize, hashLength, hashText, isHash, isHashOrBlank, given,
 makePlain, makeObject, makeText, isPlain,
 totpValidate,
 safefill, deindent,
@@ -184,7 +184,7 @@ export const Limit = Object.freeze({
 
 	//program types
 	tag: tagLength,//tags are exactly 21 characters, like "JhpmKdxqPtxv6zXZWglBL"
-	hash: hash_length,//a sha256 hash value in base32 without padding is exactly 52 characters, like "FTZE3OS7WCRQ4JXIHMVMLOPCTYNRMHS4D6TUEXTTAQZWFE4LTASA"
+	hash: hashLength,//a sha256 hash value in base32 without padding is exactly 52 characters, like "FTZE3OS7WCRQ4JXIHMVMLOPCTYNRMHS4D6TUEXTTAQZWFE4LTASA"
 
 	//user submission limits
 	name: 42,//user names and route slugs, super sized from twitter 15, 20 reddit, 30 gmail, and 32 tumblr
@@ -948,6 +948,7 @@ test(() => {
 	b('3782 8224 6310 005', '3782 822463 10005', '378282246310005')
 })
 
+//🔶 ergo care: ergo's answers false for text that isn't numerals, where ours throws
 function isLuhn(s) {
 	checkNumerals(s)//make sure s is one or more numerals
 	const digits = s.split('').reverse().map(d => Number(d))//turn s like "12345" into [5, 4, 3, 2, 1]
@@ -983,6 +984,7 @@ test(() => {
 
 //date for identity: "19991201" <--> v: {ok: true, ...} zone from browser
 
+//📝 ergo build, these two
 export function checkDate(raw) { let v = validateDate(raw); if (!v.ok) toss('form', {v}); return v }
 export function validateDate(raw) {
 	let adjusted = takeNumerals(raw)
@@ -1010,6 +1012,7 @@ test(() => {
 
 const zoneMax = (-12)*(-60)//the Howland Islands are UTC-12, times 60 minutes and flip sign to match JavaScript's .getTimezoneOffset
 const zoneMin =    14*(-60)//the Republic of Kiribati is UTC+14
+//📝 ergo build, these two
 export function getPageOffsetMinutes() { return (new Date()).getTimezoneOffset() }//called by page
 export function ageDate(rawDate_fromUser, offsetMinutes_fromPage) {//called by server; how old is the given date where the page is?
 	return _ageDate(//takes:
@@ -1455,7 +1458,7 @@ export async function prefix39(data) {//BIP-39 word (first 4 chars) + 2 or 3 dig
 	return word + digits
 }
 noop(async () => {
-	let d = Data({random: hash_size})//32 bytes, same size as a SHA-256 hash
+	let d = Data({random: hashSize})//32 bytes, same size as a SHA-256 hash
 
 	log('', deindent`
 		${d.base16()}  ~base16

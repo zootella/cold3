@@ -60,8 +60,8 @@ Compares two secrets in time that doesn't depend on where they differ. It refuse
 In ergo, a blank is judged by ergo's own `trim`, which differs from JavaScript's at two characters, U+FEFF and U+0085.
 
 ```js
-export const hash_size
-export const hash_length
+export const hashSize
+export const hashLength
 export function checkHash(s)
 export function isHash(s)
 ```
@@ -70,7 +70,7 @@ What a SHA-256 hash looks like in the base32 ergo already has, without padding. 
 
 🔘 `checkHashOrBlank` and `isHashOrBlank`: a hash or the empty string, for a database cell that may hold nothing.
 
-✅ `hashText` and `hashData` are in ergo, `hashData` as `sha256`.
+✅ `hashText` and `sha256` are in ergo.
 
 🔘 `hashObject`: hashes a JavaScript object by printing it as JSON with its keys in sorted order. About JavaScript objects, like `isPlain` below.
 
@@ -99,24 +99,23 @@ PBKDF2 over SHA-256, counted in cycles of a fixed number of iterations. Before t
 In ergo, `passwordHash` takes the number of iterations directly rather than a count of cycles. The cycle is a convenience icarus keeps above ergo, multiplying before it calls. It also refuses a blank password by ergo's own `trim`, as `sameText` does.
 
 ```js
-async function createKey()
+async function symmetricMakeKey()
 export async function encryptData(keyData, plainData)
 export async function decryptData(keyData, cipherData)
 ```
 
-AES-256-GCM. Each encryption draws a fresh 12 byte value and keeps it in front of the ciphertext, so decrypting needs only the key and the one piece of data. icarus's sealed envelopes ride on these. A key is 32 bytes in a Data. `createKey` asks the platform for a new one, and is private in icarus, used only to make the keys the application keeps as secrets.
+AES-256-GCM. Each encryption draws a fresh 12 byte value and keeps it in front of the ciphertext, so decrypting needs only the key and the one piece of data. icarus's sealed envelopes ride on these. A key is 32 bytes in a Data. `symmetricMakeKey` asks the platform for a new one, and is private in icarus, used only to make the keys the application keeps as secrets.
 
 In Python, ergo will use the `cryptography` package for this and for the curves, and RustCrypto's packages in Rust. Go needs nothing new.
 
 📝 `encryptSymmetric`: a convenience around the two functions above that holds the key and also encrypts an object, by printing it as JSON first. It stays in icarus, because it is about JSON, and becomes a thin wrapper once icarus calls ergo's two functions.
 
 ```js
-export async function hmacSign(hashAlgorithm, secretData, messageData)
+export async function hmacSha1(secretData, messageData)
+export async function hmacSha256(secretData, messageData)
 ```
 
-Takes the hash algorithm by name. icarus calls it with SHA-1, for TOTP, and with SHA-256, to sign media links.
-
-In ergo, `hmacSign` may become one function for each hash, since ergo's hashes are functions rather than names in a string. Ergo hasn't decided.
+One function for each hash, as ergo has them. icarus uses the first for TOTP and the second to sign media links.
 
 🔘 `rsaEncrypt` and `rsaDecrypt`: RSA-OAEP. They stay in icarus. Nothing calls them, and icarus's own essay prefers the curves once both sides have keys. Rust has no RSA in its standard library, and the usual package for it carries a timing advisory that ergo could not confirm was fixed.
 
@@ -198,8 +197,8 @@ ergo will take hash cash last, after everything else here.
 🔘 `makePlain`, `makeObject`, `makeText`, `checkPlain`, and `isPlain`: about JavaScript objects and how they print as JSON. Staying in icarus for the same reason.
 
 ```js
-export const prefix_alphabet
-export function prefix1(data, alphabet = prefix_alphabet)
+export const prefixAlphabet
+export function prefix1(data, alphabet = prefixAlphabet)
 export function prefix2(data)
 ```
 

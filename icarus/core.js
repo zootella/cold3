@@ -21,6 +21,7 @@ _customErrorKeys,
 // |___/_/___\___|
 //                
 
+//✅ ergo use
 export const Size = {}
 Size.b  = 1//one byte
 Size.kb = 1024*Size.b//number of bytes in a kibibyte, a kilobyte would be 1000 instead of 1024
@@ -37,6 +38,7 @@ Object.freeze(Size)
 //  \__|_|_| |_| |_|\___|
 //                       
 
+//🔶 ergo care: ergo leaves Time.months behind
 export const Time = {}
 Time.millisecond = 1//just for documentation in code
 Time.second = 1000//number of milliseconds in a second
@@ -64,6 +66,7 @@ export function inSeconds(t) { return t / Time.second }//cookies and some other 
 
 
 //reversible but readable UTC tick count, and it's max 20 characters
+//✅ ergo use, these two
 export function tickToText(t) { let s = _tickToText(t); let t2 = _textToTick(s); checkSame(t, t2); return s }
 export function textToTick(s) { let t = _textToTick(s); let s2 = _tickToText(t); checkSame(s, s2); return t }
 function _tickToText(tick) {
@@ -205,18 +208,21 @@ ttd march2025
 []make a note about using .slice and not .substring or .substr
 []have a test that shows .slice safely going off the edge
 */
+//🔶 ergo care: ergo's takes a tag that is or has whitespace
 export function cut(s, t) {
 	checkString(s); checkText(t)
 	const i = s.indexOf(t)
 	if (i == -1) return {found: false, before: s, tag: '', after: ''}
 	else         return {found: true,  before: s.slice(0, i), tag: s.slice(i, i + t.length), after: s.slice(i + t.length)}
 }
+//🔶 ergo care: ergo's takes a tag that is or has whitespace
 export function cutLast(s, t) {
 	checkString(s); checkText(t)
 	const i = s.lastIndexOf(t)
 	if (i == -1) return {found: false, before: s, tag: '', after: ''}
 	else         return {found: true,  before: s.slice(0, i), tag: s.slice(i, i + t.length), after: s.slice(i + t.length)}
 }
+//🔶 ergo care: ergo's takes tags that are or have whitespace
 export function cut2(s, t1, t2) {
 	let c1 = cut(s,        t1)
 	let c2 = cut(c1.after, t2)
@@ -236,6 +242,7 @@ test(() => {
 
 	c = cut2(s, '<a>', '<a>'); ok(c.found && c.before == 'red' && c.tag1 == '<a>' && c.middle == 'green' && c.tag2 == '<a>' && c.after == 'blue')
 })
+//🔶 ergo care: ergo's takes a tag that is or has whitespace
 export function cutAfterLast(s, tag) {
 	let c = cutLast(s, tag)
 	if (!c.found) toss('form', {s, tag})//make sure s is what we expect
@@ -262,6 +269,7 @@ test(() => {
 //  \__,_|\__,_|\__\__,_|
 //                       
 
+//🔶 ergo care: ergo's can be empty, and has no clipView, clipCopy, or hash
 export function Bin(capacity) {//a Bin wraps ArrayBuffer for type and bounds checks and format conversion
 	checkInt1(capacity)//must request capacity of 1+ bytes
 
@@ -305,6 +313,7 @@ export function Bin(capacity) {//a Bin wraps ArrayBuffer for type and bounds che
 	return b
 }
 
+//🔶 ergo care: ergo's can be empty, its methods need their Data, and it has no view or hash
 export function Data(p) {//a Data wraps Uint8Array for type and bounds checks and format conversion conversion
 	let _array, _text, _base16, _base32, _base62, _base64//private members
 
@@ -345,7 +354,7 @@ export function Data(p) {//a Data wraps Uint8Array for type and bounds checks an
 		return Data({array: _array.slice(start, end)})
 	}
 
-	d.hash = async function() { return await hashData(d) }
+	d.hash = async function() { return await sha256(d) }
 	return d
 }
 
@@ -610,6 +619,7 @@ function _base62ToArray(s) {
 }
 
 //express integers the user may see, like a tick count in the location bar, in base62
+//✅ ergo use, these two
 export function base62ToInt(s) { return _base62ToInt(s, true) }//true to perform round-trip check
 export function intToBase62(i) { return _intToBase62(i, true) }
 function _base62ToInt(s, trip) {
@@ -728,8 +738,10 @@ test(() => {
 //  \__\__,_|\__, |
 //           |___/ 
 
+//✅ ergo use
 export const tagLength = 21//tag length 21, long enough to be unique, short enough to be reasonable, and nanoid's default length
 let _tagMaker//make the tag maker only if we need it, and then reuse it
+//✅ ergo use
 export function Tag() {//generate a new universally unique double-clickable tag of 21 letters and numbers
 	if (!_tagMaker) {
 
@@ -763,7 +775,9 @@ export function Tag() {//generate a new universally unique double-clickable tag 
 //make sure a tag is exactly 21 letters and numbers, for the database
 export function checkTagOrBlank(s) { if (!isTagOrBlank(s)) toss('data', {s}); return s }
 export function isTagOrBlank(s) { return s === '' || isTag(s) }//a cell that holds a tag or the blank; === because 0 and false are not the blank
+//✅ ergo use
 export function checkTag(s) { if (!isTag(s)) toss('data', {s}); return s }//return to pass valid tag through
+//✅ ergo use
 export function isTag(s) {
 	return (
 		typeof s == 'string' &&
@@ -812,6 +826,7 @@ export function randomBetweenLight(minimum, maximum) {
 //but this doesn't use the browser's crypto source of randomness of cryptographic quality! for that, ChatGPT suggests
 //for that, chatgpt suggests:
 const random_uint32_count = 0x100000000//how many different values a 32 bit number can hold, 2^32
+//🔶 ergo care: ergo's checks its arguments and draws without bias
 export function randomBetween(minimum, maximum) {
 	let a32 = new Uint32Array(1)//an array of one 32-bit unsigned integer
 	crypto.getRandomValues(a32)//fill it with cryptographically secure random bits
@@ -842,6 +857,7 @@ test(() => {
 //                       
 
 //choose a letter from the given alphabet that is a result of the hash of s
+//🔶 ergo care: ergo judges text by its own trim, which differs at two characters
 export async function otpPrefix(s, alphabet) {
 	checkText(s); checkText(alphabet)
 	return prefix1(await Data({text: s}).hash(), alphabet)
@@ -852,6 +868,7 @@ test(async () => {
 	ok(await otpPrefix('6MIg9Bwj1ZC8wx6BLSgML', 'ABCD') == 'B')
 })
 
+//✅ ergo use
 export function otpGenerate(strength) {//generate a random numeric code avoiding starting 0 and any three in a row
 	checkInt1(strength)//provide strength as the desired length, like 4 "1234" or 6 "123456"
 	const ten = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
@@ -912,6 +929,7 @@ noop(() => {//fuzz test
 //  \__|_|_| |_| |_|\___|  \__,_|\__|\__\__,_|\___|_|\_\
 //                                                      
 
+//🔶 ergo care: ergo judges a blank by its own trim, which differs at two characters; these two
 export function checkSameText(s1, s2) { if (!sameText(s1, s2)) toss('same', {s1, s2}) }
 export function sameText(s1, s2) {
 	checkString(s1); checkString(s2)//not checkText, because these can be secrets, where a space at either end is content
@@ -951,21 +969,26 @@ test(() => {
 //                        
 
 //compute the 32 byte SHA-256 hash value of data
-export const hash_size = 32//the hash value is 32 bytes
-export const hash_length = 52//which is 52 characters in base 32 without padding
+//✅ ergo use, these two
+export const hashSize = 32//the hash value is 32 bytes
+export const hashLength = 52//which is 52 characters in base 32 without padding
+//✅ ergo use
 export function checkHash(s) { if (!isHash(s)) toss('data', {s}); return s }
-const hash_pattern = new RegExp(`^[A-Z2-7]{${hash_length - 1}}[AQ]$`)//52 base32 characters hold 260 bits and a hash is 256, so the last character's four spare bits must be zero, leaving it A or Q
+const hash_pattern = new RegExp(`^[A-Z2-7]{${hashLength - 1}}[AQ]$`)//52 base32 characters hold 260 bits and a hash is 256, so the last character's four spare bits must be zero, leaving it A or Q
+//✅ ergo use
 export function isHash(s) { return typeof s == 'string' && hash_pattern.test(s) }
 export function checkHashOrBlank(s) { if (!isHashOrBlank(s)) toss('data', {s}); return s }
 export function isHashOrBlank(s) { return s === '' || isHash(s) }//a cell that holds a hash or the blank, like credential_table's hash_text
+//🔶 ergo care: ergo's also answers for blank text
 export async function hashText(s) {//convenience function which goes text encoder to base 32
-	return (await hashData(Data({text: s}))).base32()//uses Normalization Form C inside Data
+	return (await sha256(Data({text: s}))).base32()//uses Normalization Form C inside Data
 }
 export async function hashObject(o) {//hash a plain object by what it holds rather than the order it was built in: checkPlain refuses anything printing would change, and the keys sort before printing, so equal data always gives an equal hash--including data that has been to the database and back, where postgres returns json in its own key order
 	checkPlain(o)
 	return await hashText(sortObjectToText(o))
 }
-export async function hashData(data) {
+//✅ ergo use
+export async function sha256(data) {
 	return Data({buffer: await crypto.subtle.digest('SHA-256', data.array())})
 }
 test(() => {
@@ -996,19 +1019,19 @@ test(async () => {
 })
 test(async () => {
 	let d = Data({random: 500})//hash 500 random bytes, different every time we run the test
-	let h = await hashData(d)
-	ok(h.size() == hash_size)//32 byte hash value, around 44 base62 characters
-	let d2 = await hashData(Data({text: 'hello'}))
+	let h = await sha256(d)
+	ok(h.size() == hashSize)//32 byte hash value, around 44 base62 characters
+	let d2 = await sha256(Data({text: 'hello'}))
 	ok(d2.base16() == '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824')//found on the web
 	ok(d2.base32() == 'FTZE3OS7WCRQ4JXIHMVMLOPCTYNRMHS4D6TUEXTTAQZWFE4LTASA')//not found on the web
-	ok(d2.base32().length == hash_length)
+	ok(d2.base32().length == hashLength)
 	ok((await Data({text: 'hello'}).hash()).base32() == 'FTZE3OS7WCRQ4JXIHMVMLOPCTYNRMHS4D6TUEXTTAQZWFE4LTASA')//hash method with await is somewhat clumsy, ttd november2025
 })
 export function random32() {//return 32 random bytes in base32, quickly making a fake new hash value for testing
-	return Data({random: hash_size}).base32()
+	return Data({random: hashSize}).base32()
 }
 test(() => {
-	ok(random32().length == hash_length)
+	ok(random32().length == hashLength)
 })
 
 //                                            _ 
@@ -1022,6 +1045,7 @@ const password_pool_lower = 26//how many characters a password could be drawing 
 const password_pool_upper = 26//any uppercase letter
 const password_pool_numerals = 10//any numeral
 const password_pool_other = 12//anything else; we assume a dozen different likely "special characters" like ~!@#$...
+//✅ ergo use
 export function passwordBits(s) {//roughly how many bits of strength a password has, from the variety of its characters and its length; the caller decides how many is enough
 	checkString(s)
 	let pool = (
@@ -1031,6 +1055,7 @@ export function passwordBits(s) {//roughly how many bits of strength a password 
 		(/[^a-zA-Z0-9]/.test(s) ? password_pool_other    : 0))//add up the pools this password draws from
 	return Math.floor(s.length * Math.log2(pool || 1))//each character could be any in the pool; total possibilities is pool^length; log2 of that gives bits, rounded down to a whole number
 }
+//📝 ergo build
 export function passwordStrength(s) {//simple password strength meter, saying in a word what passwordBits counts
 	let bits = passwordBits(s)
 	if (bits < 50) return 'Weak'
@@ -1063,7 +1088,7 @@ export function liveBox(s) {//move to another level by moving this, as well as t
 }
 
 const password_salt_size = 16//PBKDF2 uses 16 bytes of salt
-const password_hash_size = 32//and produces 32 byte values (same as hash_size) because the derived key is AES-256
+const password_hash_size = 32//and produces 32 byte values (same as hashSize) because the derived key is AES-256
 const password_laps = 3//run three laps of the speed test to discount a slow warmup
 const password_duration_target = 500//take half a second on the user's computer to secure their password
 const password_iterations_per_cycle = 100_000//for convenience, we'll count interations in units of 100k each
@@ -1089,6 +1114,7 @@ export async function passwordCycles() {//suggest a number of 100k iterations fo
 		return duration
 	}
 }
+//🔶 ergo care: ergo's takes iterations rather than cycles, and judges a blank by its own trim
 export async function passwordHash({passwordText, cycles, saltData}) {
 	checkString(passwordText)//not checkText, because a space at the start or end of a password is part of the password
 	if (passwordText.trim() == '') toss('type')//so refuse only a password with nothing in it, and keep it out of the error
@@ -1171,16 +1197,19 @@ test(() => {//canonical normalization is important when passwords might be 🇫�
 const symmetric_strength = 256//256-bit AES, only slightly slower than 128, and the strongest ever
 const symmetric_vector_size = 12//12 byte initialization vector for AES-GCM, random for each encryption and kept plain with the ciphertext
 
-async function createKey() {
+//✅ ergo use
+async function symmetricMakeKey() {
 	let key = await symmetric_createKey()
 	let keyData = await symmetric_exportKey(key)
 	return keyData
 }
+//✅ ergo use
 export async function encryptData(keyData, plainData) {
 	let key = await symmetric_importKey(keyData)
 	let cipherData = await symmetric_encrypt(key, plainData)
 	return cipherData
 }
+//✅ ergo use
 export async function decryptData(keyData, cipherData) {
 	let key = await symmetric_importKey(keyData)
 	let plainData = await symmetric_decrypt(key, cipherData)
@@ -1188,12 +1217,12 @@ export async function decryptData(keyData, cipherData) {
 }
 noop(async () => {//here's how you make new keys to store one in .env and cloudflare secrets
 	let s = ''
-	for (let i = 0; i < 100; i++) s += '\n'+(await createKey()).base62()
+	for (let i = 0; i < 100; i++) s += '\n'+(await symmetricMakeKey()).base62()
 	log(s)
 })
 test(async () => {
 	let plainText = 'hello, this is a short message'
-	let keyData = await createKey()
+	let keyData = await symmetricMakeKey()
 	let cipherData = await encryptData(keyData, Data({text: plainText}))
 	let decryptedText = (await decryptData(keyData, cipherData)).text()
 	ok(decryptedText == plainText)
@@ -1258,6 +1287,7 @@ test(async () => {
 })
 
 //even more convenient with key storage, methods, type conversion, and stringification
+//📝 ergo build
 export function encryptSymmetric(key62) {
 	let keyData = Data({base62: key62})//note we keep the key in this factory function enclosure, *not* the returned object
 	let o = {}
@@ -1300,7 +1330,10 @@ test(async () => {
 // |_| |_|_| |_| |_|\__,_|\___|
 //                             
 
-export async function hmacSign(hashAlgorithm, secretData, messageData) {//given shared secret key should be 32 bytes of random data
+//✅ ergo use, these two
+export async function hmacSha1(secretData, messageData)   { return await _hmac('SHA-1',   secretData, messageData) }//what TOTP is built on
+export async function hmacSha256(secretData, messageData) { return await _hmac('SHA-256', secretData, messageData) }
+async function _hmac(hashAlgorithm, secretData, messageData) {//given shared secret key should be 32 bytes of random data
 	let key = await crypto.subtle.importKey(
 		'raw',
 		secretData.array(),
@@ -1323,11 +1356,11 @@ export async function hmacSign(hashAlgorithm, secretData, messageData) {//given 
 	|___/_._o________o_._\___| wtx */return Data({buffer: b})
 }
 test(async () => {
-	//log(Data({random: hash_size}).base16())//uncomment to generate secure random secret to share and store securely
+	//log(Data({random: hashSize}).base16())//uncomment to generate secure random secret to share and store securely
 
 	let sharedSecretData = Data({base16: 'f9b9079fa7021b0c67f26de8758cde5b02e1944dade0e9041d00e808a4b21cc7'})//example shared secret both sides have secure
-	let signature = await hmacSign('SHA-256', sharedSecretData, Data({text: 'example message'}))
-	ok(signature.size() == hash_size)//hmac hashes are 32 bytes
+	let signature = await hmacSha256(sharedSecretData, Data({text: 'example message'}))
+	ok(signature.size() == hashSize)//hmac hashes are 32 bytes
 	ok(signature.base16() == '1b8f8b63c8bacedebe05f030e05f325c185cb8fe771abcb07987688e823928b4')
 	ok(signature.base64() == 'G4+LY8i6zt6+BfAw4F8yXBhcuP53GryweYdojoI5KLQ=')
 
@@ -1335,7 +1368,7 @@ test(async () => {
 	let tick = '1733765298051'
 	let seed = 'gFpzqGE3YVZkpazvNC9hQ'//we're throwing in a random seed, probably unnecessarily
 	let message = `path=${encodeURIComponent(path)}&tick=${tick}&seed=${seed}`//compose a query string
-	ok((await hmacSign('SHA-256', sharedSecretData, Data({text: message}))).base64() == 'qDOJXeFRSZLnuI5mm+YnZ9lIBCr87y/yA7vyXxfGqTc=')
+	ok((await hmacSha256(sharedSecretData, Data({text: message}))).base64() == 'qDOJXeFRSZLnuI5mm+YnZ9lIBCr87y/yA7vyXxfGqTc=')
 })
 
 //                 
@@ -1384,7 +1417,7 @@ async function rsa_importKey(key, use) {
 		use)
 }
 noop(async () => {
-	let plain = await createKey()//recall that public and private key encryption is for encrypting symmetric keys, not long messages
+	let plain = await symmetricMakeKey()//recall that public and private key encryption is for encrypting symmetric keys, not long messages
 	let t1 = Now()
 	let keys = await rsaMakeKeys()
 	let encrypted = await rsaEncrypt(keys.publicKey, plain)
@@ -1427,16 +1460,20 @@ const curve_public_size = 1 + (2*curve_number_size)//65 bytes: a public key is t
 const curve_private_size = curve_public_size + curve_number_size//97 bytes: a private key is its own public key, then its secret number
 const curve_signature_size = 2*curve_number_size//64 bytes: a signature is two numbers, r and then s
 
+//✅ ergo use, these two
 export async function curveMakeSigningKeys()   { return await _curveMakeKeys('ECDSA', ['sign', 'verify']) }//a new ECDSA P-256 pair for signing
 export async function curveMakeAgreementKeys() { return await _curveMakeKeys('ECDH',  ['deriveBits'])      }//a new ECDH P-256 pair for key agreement
+//✅ ergo use
 export async function curveSign(key, messageData) {//sign a message with a private key, returns signature Data
 	let privateKey = await _curveImportPrivate(key, 'ECDSA', ['sign'])
 	return Data({buffer: await crypto.subtle.sign({name: 'ECDSA', hash: {name: 'SHA-256'}}, privateKey, messageData.array())})
 }
+//✅ ergo use
 export async function curveVerify(key, signatureData, messageData) {//verify a signature with a public key, returns boolean
 	let publicKey = await _curveImportPublic(key, 'ECDSA', ['verify'])
 	return await crypto.subtle.verify({name: 'ECDSA', hash: {name: 'SHA-256'}}, publicKey, signatureData.array(), messageData.array())
 }
+//✅ ergo use
 export async function curveDerive(myPrivateKey, theirPublicKey) {//derive a shared 32 byte secret from my private key and their public key
 	let myPrivate = await _curveImportPrivate(myPrivateKey, 'ECDH', ['deriveBits'])
 	let theirPublic = await _curveImportPublic(theirPublicKey, 'ECDH', [])
@@ -1546,7 +1583,7 @@ test(async () => {//alice and bob derive the same shared secret from each other'
 	let secretAlice = await curveDerive(alice.privateKey, bob.publicKey)
 	let secretBob = await curveDerive(bob.privateKey, alice.publicKey)
 	ok(secretAlice.base62() == secretBob.base62())//same shared secret from both sides
-	ok(secretAlice.size() == hash_size)//32 bytes, ready to use as an AES-256 key
+	ok(secretAlice.size() == hashSize)//32 bytes, ready to use as an AES-256 key
 })
 test(async () => {//premade ecdh keys produce the expected shared secret
 	let alicePrivate = curveJwkToKey(Data({base62: 'Up9gPNaVRu0q8YeR8bGaSbatPKkaUH8h8bGaSbatPK9eT7CXNHlXPNWr8YerScLaB29gT7ZXEX95Ip8h8cjXEX9MQJDIGNPCTtTZGtLwQpsZSMaKTaTwHMItG6iGZiPsIrOs0LIY0lHrLgD7SXB29w8YdXIu8wUcWrM50fGriIHsAK70hNsTwT3aYCZadQaGuE4IuKbLDTqamPrLMC3jXB29YScOXEX9IBJ8sDX8h8bIXEX8kDqT8HteuIqGBD5WxNriPZPESZk2H6iNtPwGMD2J3KtC4PAUZ5xK4ecINSXVI'}))//a jwk of 224 bytes
@@ -1701,6 +1738,7 @@ But there's an app for that: npm otpauth is popular and works in a web worker, b
 
 Also, about backup codes: Many TOTP implementations at the user level include setting backup codes, but they're not part of the standard, and we're going to use other credentials as multiple factors for account recovery instead
 */
+//🔶 ergo care: ergo takes the standard's five numbers, and not our two guard numbers
 export const totpConstants = Object.freeze({
 
 	//about the totp standard and our typical use of it
@@ -1742,9 +1780,11 @@ export const totpConstants = Object.freeze({
 })
 
 //make sure codes and secret from the page are present and look ok with these helper functions
+//🔶 ergo care: ergo's has an is twin and returns its value
 export function checkTotpSecret(secret) {//a totp secret is 20 bytes encoded in base 32 like "X7C25WC6CUCF77BO7BOCVUHAZ553UKYA"
 	if (Data({base32: secret}).size() != totpConstants.secretSize) toss('check', {secret})//data performs round trip check
 }
+//🔶 ergo care: ergo's has an is twin and returns its value
 export function checkTotpCode(code) {//code is a string of 6 numerals that can start 0 like "012345"
 	checkNumerals(code, totpConstants.codeLength)
 }
@@ -1754,6 +1794,7 @@ test(() => {
 })
 
 //make the qr code for the user to scan to set up their authenticator app
+//🔶 ergo care: ergo keeps our identifier optional, apart from the standard
 export async function totpEnroll({brand, account, secret, label}) {//call with label: true to get the helpful "... [a5]"
 	if (!isText(brand)) brand = `example.com`//shouldn't be blank, but just in case
 	if (!isText(account)) account = `@anon`
@@ -1780,9 +1821,11 @@ export async function totpEnroll({brand, account, secret, label}) {//call with l
 	}
 }
 //compute the given totp secret's hash identifier like "g3" to show the user text like "... [g3]" to make it easier to find in the authenticator app
+//🔶 ergo care: ergo keeps it optional, apart from the standard
 export async function totpIdentifier({secret}) { return prefix2(await Data({text: secret.base32()}).hash()) }
 
 //determine if a code is valid for a secret now, pass in a time for testing
+//🔶 ergo care: ergo's requires the time
 export async function totpValidate({secret, code, now}) {//only pass in tick count now for testing
 	if (!now) now = Now()//validate based on the time right now, trusted server clock
 
@@ -1796,13 +1839,14 @@ export async function totpValidate({secret, code, now}) {//only pass in tick cou
 const totp_counter_size = 8//the standard hashes the count of periods as an 8 byte number
 const totp_counter_offset = 4//and our count fits in 32 bits, so it sits in the last 4 of those bytes
 //generate the same code the authenticator app does
+//🔶 ergo care: ergo's requires the time
 export async function totpGenerate({secret, now}) {//exported for demonstration components only, ttd february
 
 	//counter: given a number of milliseconds since the start of 1970, generate the 8 bytes to hash
 	let period = Math.floor(now / (totpConstants.period * Time.second))
 	let counter = new Uint8Array(totp_counter_size)
 	;(new DataView(counter.buffer)).setUint32(totp_counter_offset, period, false)//store in last 4 bytes, big-endian
-	let array = (await hmacSign('SHA-1', secret, Data({array: counter}))).array()
+	let array = (await hmacSha1(secret, Data({array: counter}))).array()
 
 	//truncate: turn the hmac signature into the short code of numerals
 	let offset = array[array.length - 1] & 0x0f//use last byte's bottom 4 bits as offset
@@ -1896,6 +1940,7 @@ const hash_cash_header_parts = 5//the pepper, nonce, time, difficulty, and quant
 const hash_cash_tries_per_breath = 10_000//how many tries the page makes before it pauses to let the browser's main thread breathe
 
 //the page takes time to mine a valid ticket for the server, to the server's stated requirements and with a recent timestamp now
+//✅ ergo use
 async function hashCashMine({now, pepper = hash_cash_pepper, size = hash_cash_size, difficulty = hash_cash_difficulty, quantity = hash_cash_quantity}) {
 	let nonce = Data({random: size})//page quickly makes its own challenge...
 	let began = Now()//keep track of how long this takes us
@@ -1924,7 +1969,9 @@ async function _hashCashWins({header, puzzle, solution, difficulty}) {//does thi
 }
 //the server quickly validates a ticket against the same requirements it stated
 //spent is a Set the caller keeps, where we look for, and leave, the nonce of each ticket we accept
+//🔶 ergo care: ergo's answers false for a negative solution, where ours throws
 async function hashCashValidate({ticket, now, spent, pepper = hash_cash_pepper, size = hash_cash_size, difficulty = hash_cash_difficulty, quantity = hash_cash_quantity, expiration = hash_cash_expiration}) {
+	checkInt1(now); checkInt1(expiration)//the server's own clock and its own setting; without them the expiry check below would pass a ticket of any age
 	let parts = ticket.split('.')
 	if (parts.length != hash_cash_header_parts + quantity) return false//the header, then one solution for each puzzle we asked for
 	let [pepperText, nonceText, birthdayText, difficultyText, quantityText] = parts
@@ -2289,6 +2336,7 @@ test(() => {//calls to trail are like trailAdd(`Thing ${s} just happened`) assum
 })
 
 //be able to indent multiline string literals with code so they don't mess up overall readability!
+//🔶 ergo care: ergo trims the end of each line by Unicode's whitespace list
 export function deindent(words, ...fields) {
 	if (!Array.isArray(words)) toss('type', {words, fields})//you probably called this like a function
 
@@ -3195,12 +3243,15 @@ test(() => {//what it refuses: everything a trip through stringification would q
 // | .__/|_|  \___|_| |_/_/\_\
 // |_|                        
 
-export const prefix_alphabet = 'ABCDEFHJKMNPQRTUVWXYZ'//21 letters that don't look like numbers, omitting gG~9, iI~1, lL~1, oO~0, sS~5
-export function prefix1(data, alphabet = prefix_alphabet) {//single letter from alphabet, defaults to prefix_alphabet (21 letters)
+//✅ ergo use
+export const prefixAlphabet = 'ABCDEFHJKMNPQRTUVWXYZ'//21 letters that don't look like numbers, omitting gG~9, iI~1, lL~1, oO~0, sS~5
+//🔶 ergo care: ergo keeps this inside otpPrefix, and doesn't offer it alone
+export function prefix1(data, alphabet = prefixAlphabet) {//single letter from alphabet, defaults to prefixAlphabet (21 letters)
 	let v = data.view()
 	let u = v.getUint32(0, false)
 	return alphabet[u % alphabet.length]//2^32 mod 21 = 4, so 4 of 21 letters are ~0.0000005% more likely (for default alphabet)
 }
+//🔶 ergo care: ergo keeps this inside totpIdentifier, and doesn't offer it alone
 export function prefix2(data) {//one letter and one digit like "a2", 260 unique values, 50% collision after ~19 hashes
 	let v = data.view()
 	let letter = String.fromCharCode(97 + v.getUint32(0, false) % 26)//bytes 0-3 for letter, 2^32 mod 26 = 22, ~0.0000006% bias
@@ -3270,6 +3321,7 @@ Rules for designing an outline that you're going to use in your application:
 
 // Make an outline to express a short well structured message of binary data that will be effortless to extend in the future
 */
+//🔶 ergo care: ergo's differs in about a dozen ways, listed in its migration notes
 export function Outline(name, value) {
 	let o = {type: 'Outline'}//the outline object we'll build and return
 	let _name = ''//outlines can have names, [a-z0-9] only, or no name at all
@@ -3377,6 +3429,7 @@ function outlineToText(o) {//express an outline as indented lines of text for co
 	}
 	return _compose(o, '')
 }
+//🔶 ergo care: ergo's reader has size limits and stricter rules
 export function textToOutline(s) {//parse a text outline into its object form
 	let lines = s.split('\n').map(line => line.endsWith('\r') ? line.slice(0, -1) : line).filter(line => line.trim().length > 0)//accept both \r\n and \n line endings, skip blank lines
 	if (!lines.length) toss('data', {s})
@@ -3464,6 +3517,7 @@ function outlineToData(o) {//serialize an outline to binary data for disk or wir
 	_compose(o)
 	return Data({array: buffer})
 }
+//🔶 ergo care: ergo's reader has size limits and stricter rules
 export function dataToOutline(d) {//parse binary data into an outline object
 	let a = d.array()
 	let w = 0//walker, moves forward through a as we read bytes out of it
@@ -3601,6 +3655,7 @@ function _quotable(c) {
 		c != 0x22//but not the double quotation mark itself, which is our delimiter!
 	)
 }
+//🔶 ergo care: ergo's takes only a Data, where ours takes null
 export function dataToQuoted(nullOrData) {//encode the given Data or null as text in quoted encoding
 	if (nullOrData === null) return ''//a Data cannot be empty, so null means nothing; a blank string is valid quoted encoding for zero bytes
 
@@ -3623,6 +3678,7 @@ export function dataToQuoted(nullOrData) {//encode the given Data or null as tex
 	}
 	return s
 }
+//🔶 ergo care: ergo's answers an empty Data, where ours answers null
 export function quotedToData(s) {//convert quoted text back to Data, or null for zero size
 	let nullOrData = _quotedToData(s)
 	if (nullOrData === false) toss('data', {s})
@@ -3696,15 +3752,15 @@ test(() => {//_quotedToData returns null for empty, false for invalid
 })
 noop(() => {//visual inspection: 50 random 32-byte values (sha256 hash length) in quoted encoding
 	let s = ''
-	for (let i = 0; i < 50; i++) s += '\n' + dataToQuoted(Data({random: hash_size}))
+	for (let i = 0; i < 50; i++) s += '\n' + dataToQuoted(Data({random: hashSize}))
 	log(s)
 })
 noop(() => {//length demonstration: quoted encoding on random 32-byte data (sha256 hash length)
 	let plain = 0, shorter = 0, same = 0, longer = 0, total = 0
-	const base16_length = hash_size * 2
+	const base16_length = hashSize * 2
 	let deadline = Date.now() + 1000
 	while (Date.now() < deadline) {
-		let d = Data({random: hash_size})
+		let d = Data({random: hashSize})
 		let q = dataToQuoted(d)
 		let isPlain = (q == d.base16())
 		if      (isPlain)                  plain++
@@ -3715,7 +3771,7 @@ noop(() => {//length demonstration: quoted encoding on random 32-byte data (sha2
 	}
 	let quoted = shorter + same + longer
 	log('\n' + deindent`
-		${commas(total)} random ${hash_size}-byte values in 1 second
+		${commas(total)} random ${hashSize}-byte values in 1 second
 		${(plain/total*100).toFixed(3)}% stayed plain base16
 		${(quoted/total*100).toFixed(3)}% got quoted sections: ${(shorter/total*100).toFixed(3)}% shorter, ${(same/total*100).toFixed(3)}% same, ${(longer/total*100).toFixed(3)}% longer
 	`)
@@ -4032,6 +4088,7 @@ export function sayHugeInteger(i) {
 }
 
 // Describe big sizes and counts in four digits or less
+//🔶 ergo care: ergo's says 1 byte, and refuses a negative or a fraction
 export function saySize4(n)   { return _number4(n, 1024, [' bytes', ' KB', ' MB', ' GB', ' TB', ' PB', ' EB', ' ZB', ' YB']) }
 export function sayNumber4(n) { return _number4(n, 1000, ['',       ' K',  ' M',  ' B',  ' T',  ' P',  ' E',  ' Z',  ' Y'])  }
 function _number4(n, power, units) {
@@ -4112,7 +4169,7 @@ async function cycle4648(size) { const {otpauth} = await (await import('./level1
 	ok(d1.base16() == d2.base16())
 }
 noop(async () => {
-	async function f1() { let size = hash_size;              await cycle4648(size) }//a sha256 hash value is 32 bytes (256 bits) 52 base32 characters
+	async function f1() { let size = hashSize;               await cycle4648(size) }//a sha256 hash value is 32 bytes (256 bits) 52 base32 characters
 	async function f2() { let size = 20;                     await cycle4648(size) }//a standard TOTP secret is 20 bytes (160 bits) 32 base32 characters
 	async function f3() { let size = randomBetween(1, 8);    await cycle4648(size) }//short
 	async function f4() { let size = randomBetween(1, 1024); await cycle4648(size) }//longer
@@ -4381,6 +4438,7 @@ test(() => {
 //                                                                                              
 
 //a new simple protocol that can hash huge files on both the server and the page; introducing the "Fuji" system 🗻
+//✅ ergo use
 export const hashProtocol = {
 	pieces: Object.freeze({title: 'Fuji.Pieces.SHA256.4MiB.', size: 4*Size.mb}),
 	tips:   Object.freeze({title: 'Fuji.Tips.SHA256.4KiB.',   size: 4*Size.kb}),
@@ -4396,6 +4454,7 @@ so hard drive reads can be as fast as possible 💽
 
 //given a standard JavaScript File object (extends Blob) and size, quickly compute just the tip hash
 //works in local Node testing and a browser page with Uppy, but not in Lambda Node! (where we can only get a stream)
+//✅ ergo use
 export async function hashFile({file, size, protocol = hashProtocol}) {
 	if(!(file && size > 0 && file.size == size)) toss('bounds', {file, size})//file is a JavaScript File object, which extends Blob
 
@@ -4428,6 +4487,7 @@ export async function hashFile({file, size, protocol = hashProtocol}) {
 
 //given a ReadableStream (Web Streams API), compute both the tip hash and the piece hash
 //works everywhere: local and Lambda Node, and Uppy on a page
+//🔶 ergo care: ergo's reports progress once for each read, not once for each piece
 export async function hashStream({stream, size, protocol = hashProtocol, onProgress, signal}) {
 	signal?.throwIfAborted()
 	if (!(stream && size > 0)) toss('bounds', {stream, size})
@@ -4445,7 +4505,7 @@ export async function hashStream({stream, size, protocol = hashProtocol, onProgr
 
 	//for the pieces hash, the summary we'll hash is the title followed by hashes of pieces of file data (hashing hashes, not file data)
 	let piecesTitle = Data({text: `${protocol.pieces.title}${size}.`})
-	let piecesBin = Bin(piecesTitle.size() + (hash_size * measurePieces.pieces))//space for title followed by hashes of every piece
+	let piecesBin = Bin(piecesTitle.size() + (hashSize * measurePieces.pieces))//space for title followed by hashes of every piece
 	piecesBin.add(piecesTitle)
 
 	//for for the tips hash, the summary we'll hash is the title followed by stripes of file data (hashing file data, not hashes)

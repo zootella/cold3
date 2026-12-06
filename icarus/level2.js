@@ -6,7 +6,7 @@ import {//from core
 Time, inSeconds, textToTick,
 say, look, defined, checkSameText, sameText,
 Tag, checkTag, isTag,
-Data, encryptSymmetric, encryptData, decryptData, hashText, checkHash, hmacSign,
+Data, encryptSymmetric, encryptData, decryptData, hashText, checkHash,
 makePlain, makeObject, makeText, isPlain, checkPlain,
 randomBetween,
 safefill, deindent, cutAfterLast,
