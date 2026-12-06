@@ -3,7 +3,7 @@
 //only the monorepo root's test.js imports this file; the icarus barrel, site, and net23 have no knowledge of it, so test closures never ride in a production bundle or the lambda artifact
 
 import {
-Data, Tag, Time, defined, hashText, hashObject, makeObject, makeText, random32, totpGenerate, totpConstants,
+Data, Tag, Time, defined, hashText, hashObject, makeObject, makeText, random32, totpGenerate, totp_constants,
 } from './core.js'
 import {
 Now, ageNow, enterSimulationMode, isExpired, isInSimulationMode, ok, runTests, isText,
@@ -283,11 +283,11 @@ grid(async () => {//totp verify: a right code proves the app again, a wrong one 
 	ok((await credentialTotpVerify({userTag, code})).ok)//the code her app shows
 	let wrong = await credentialTotpVerify({userTag, code: code == '000000' ? '000001' : '000000'})
 	ok(!wrong.ok && wrong.outcome == 'Wrong.')
-	for (let i = 1; i < totpConstants.guardWrongGuesses; i++) ok((await credentialTotpVerify({userTag, code: code == '000000' ? '000001' : '000000'})).outcome == 'Wrong.')//up to the guard's count
+	for (let i = 1; i < totp_constants.guard_wrong_guesses; i++) ok((await credentialTotpVerify({userTag, code: code == '000000' ? '000001' : '000000'})).outcome == 'Wrong.')//up to the guard's count
 	ok((await credentialTotpVerify({userTag, code})).outcome == 'Later.')//and past it, even the right code waits; somebody with the password is hammering the inner door
 
 	let refused = await _ledger(userTag, 'Totp.', 'Refused.')
-	ok(refused.length == totpConstants.guardWrongGuesses + 1 && refused.filter(r => r.json.outcome == 'Later.').length == 1 && refused.filter(r => r.json.outcome == 'Wrong.').length == totpConstants.guardWrongGuesses && refused.every(r => isText(r.json.code)))//every wrong guess, and the guard tripping, each its own row
+	ok(refused.length == totp_constants.guard_wrong_guesses + 1 && refused.filter(r => r.json.outcome == 'Later.').length == 1 && refused.filter(r => r.json.outcome == 'Wrong.').length == totp_constants.guard_wrong_guesses && refused.every(r => isText(r.json.code)))//every wrong guess, and the guard tripping, each its own row
 	ok((await _ledger(userTag, 'Totp.', 'Proven.')).length == 2)//the enrollment and the one right code
 	let tossed = false; try { await credentialTotpVerify({userTag: Tag(), code}) } catch (e) { tossed = true }
 	ok(tossed)//a user who isn't enrolled can't be here; the page ghosts the control

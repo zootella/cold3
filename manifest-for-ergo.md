@@ -1,13 +1,13 @@
 # Manifest for ergo
 
-What icarus suggests ergo take next. Ergo reads this file from the next room, then reads the code itself, so the prose here says only what the code doesn't: why something is suggested or not, what belongs together, and what the user has decided ergo's version should do differently.
+What ergo took from icarus, and what stays here. Ergo built its four editions from this file and from the code itself, so the prose says only what the code doesn't: why something went to ergo or stayed, what belongs together, and where ergo's version differs from ours. Where the two differ, ergo's is the one to follow, and this file changes to match.
 
-The rule the user gave for choosing: ergo should have the math and the standards-based primitives, wherever in icarus they live, and the friendly helpers built on them. It should not have anything that needs a third-party JavaScript library, because ergo writes each function again in Python, Rust, and Go and all four must give the same answers. That rule is about JavaScript, where ergo aims to use no library at all. In the other three languages ergo may use one well-known library where the standard library falls short.
+The rule the user gave for choosing: ergo has the math and the standards-based primitives, wherever in icarus they live, and the friendly helpers built on them. It has nothing that needs a third-party JavaScript library of icarus's, because ergo writes each function again in Python, Rust, and Go and all four must give the same answers. Ergo keeps its own dependencies few: one hashing package in JavaScript, and in the other three languages a well-known package where the standard library falls short.
 
-How to read it. Each section is one file in icarus, lowest level first, and inside a section everything appears in the order it appears in the file, so this document and the code can be read side by side from top to bottom. A function we suggest sits on a line of its own in a fenced block, written as it is in the code. Everything else is prose, and a paragraph that starts with one of three marks accounts for functions we are not suggesting:
+How to read it. Each section is one file in icarus, lowest level first, and inside a section everything appears in the order it appears in the file, so this document and the code can be read side by side from top to bottom. A function ergo took from this file sits on a line of its own in a fenced block, written as it is in icarus's code. Everything else is prose, and a paragraph that starts with one of three marks accounts for the rest:
 
-- ✅ already in ergo
-- 🔘 not suggested, with the reason
+- ✅ in ergo before this file was written
+- 🔘 staying out of ergo, with the reason
 - 📝 staying in icarus, to be rebuilt on what ergo has
 
 ## icarus/core.js
@@ -25,9 +25,9 @@ export function base62ToInt(s)
 export function intToBase62(i)
 ```
 
-A whole number written in base 62, for a number a person may see, like a tick in an address. Nothing in the application calls them. The user wants them in ergo all the same, because they belong with ergo's other work between bytes, numbers, and text.
+A whole number written in base 62, for a number a person may see, like a tick in an address. Nothing in the application calls them. The user wanted them in ergo all the same, because they belong with ergo's other work between bytes, numbers, and text.
 
-✅ `tagLength`, `Tag`, `checkTag`, and `isTag` are in ergo.
+✅ `tag_length`, `Tag`, `checkTag`, and `isTag` are in ergo.
 
 🔘 `checkTagOrBlank` and `isTagOrBlank`: a tag or the empty string, for a database cell that may hold nothing.
 
@@ -37,7 +37,7 @@ A whole number written in base 62, for a number a person may see, like a tick in
 export function randomBetween(minimum, maximum)
 ```
 
-A whole number in a range, from the platform's cryptographic source. `sameText` leans on it. Its answer is random, so a test can only confirm the answer lands in the range. The user wants it in all four languages.
+A whole number in a range, from the platform's cryptographic source. `sameText` leans on it. Its answer is random, so a test can only confirm the answer lands in the range.
 
 In ergo, `randomBetween` checks its arguments and draws without bias.
 
@@ -46,7 +46,7 @@ export async function otpPrefix(s, alphabet)
 export function otpGenerate(strength)
 ```
 
-The one-time codes sent by email and text message. `otpGenerate` makes the numeric code, of whatever length is asked. It is deliberately friendlier than uniform: it never starts with zero and never puts three of the same digit in a row. That gives up an insignificant amount of strength for a code that is easier to read off a phone and type, and the user wants ergo to present it that way. It draws random numbers first and then picks digits from them by a fixed rule, so the picking is a function of its inputs.
+The one-time codes sent by email and text message. `otpGenerate` makes the numeric code, of whatever length is asked. It is deliberately friendlier than uniform: it never starts with zero and never puts three of the same digit in a row. That gives up an insignificant amount of strength for a code that is easier to read off a phone and type. It draws random numbers first and then picks digits from them by a fixed rule, so the picking is a function of its inputs.
 
 `otpPrefix` is the letter shown beside a code so a person can match a message to the box asking for it. It is built on `prefix1`, further down this file.
 
@@ -106,7 +106,7 @@ export async function decryptData(keyData, cipherData)
 
 AES-256-GCM. Each encryption draws a fresh 12 byte value and keeps it in front of the ciphertext, so decrypting needs only the key and the one piece of data. icarus's sealed envelopes ride on these. A key is 32 bytes in a Data. `symmetricMakeKey` asks the platform for a new one, and is private in icarus, used only to make the keys the application keeps as secrets.
 
-In Python, ergo will use the `cryptography` package for this and for the curves, and RustCrypto's packages in Rust. Go needs nothing new.
+In ergo, `symmetricMakeKey` is public. Python uses the `cryptography` package for this and for the curves, Rust uses RustCrypto's packages, and Go needs only its standard library.
 
 📝 `encryptSymmetric`: a convenience around the two functions above that holds the key and also encrypts an object, by printing it as JSON first. It stays in icarus, because it is about JSON, and becomes a thin wrapper once icarus calls ergo's two functions.
 
@@ -129,11 +129,11 @@ export async function curveDerive(myPrivateKey, theirPublicKey)
 
 ECDSA and ECDH on P-256. Nothing in the application calls these yet; they are in core.js as working primitives with tests.
 
-A key is raw bytes in a Data, the numbers themselves in a fixed order. icarus rebuilt these functions this way on December 5, 2026, so ergo can take them as they are. A public key is 65 bytes, the standard way to write a point on the curve in full: the byte 4, then x, then y, each 32 bytes. A private key is 97 bytes: its own public key, then its 32 byte secret number, so the first 65 bytes of a private key are its public key. The private key carries its public key because Web Crypto will not take a private key without one. This is the layout ergo set, since ergo has to read the same bytes in four languages. icarus's tests pin the format with premade keys written out in base 16: a signing pair with a message, a signature that verifies and one that doesn't, and two agreement pairs with the shared secret they derive.
+A key is raw bytes in a Data, the numbers themselves in a fixed order. icarus rebuilt these functions this way on December 5, 2026, and ergo took them as they are. A public key is 65 bytes, the standard way to write a point on the curve in full: the byte 4, then x, then y, each 32 bytes. A private key is 97 bytes: its own public key, then its 32 byte secret number, so the first 65 bytes of a private key are its public key. The private key carries its public key because Web Crypto will not take a private key without one. This is the layout ergo set, since ergo has to read the same bytes in four languages. icarus's tests pin the format with premade keys written out in base 16: a signing pair with a message, a signature that verifies and one that doesn't, and two agreement pairs with the shared secret they derive.
 
 🔘 `curveJwkToKey` and `curveKeyToJwk`: go between those bytes and the web's JWK format, which is JSON text. They stay in icarus, for a key that arrives or must leave as a JWK.
 
-Two more details another edition has to match:
+Details every edition matches:
 
 - Signing draws randomness, so a shared vector can pin verifying and deriving, but not signing.
 - The message to sign or verify is a Data, as ergo suggested, so the caller decides how text becomes bytes.
@@ -141,7 +141,7 @@ Two more details another edition has to match:
 - `curveDerive` adds a step of ours: it hashes the shared secret with SHA-256 before returning it.
 
 ```js
-export const totpConstants
+export const totp_constants
 export function checkTotpSecret(secret)
 export function checkTotpCode(code)
 export async function totpEnroll({brand, account, secret, label})
@@ -152,22 +152,22 @@ export async function totpGenerate({secret, now})
 
 RFC 6238. `totpGenerate` and `totpValidate` take the time as a parameter, so they are already functions of their inputs, and icarus's own test pins `totpGenerate` to the RFC's Appendix B vectors. `totpEnroll` draws a random secret when it isn't handed one and composes the `otpauth://` address authenticator apps scan.
 
-From `totpConstants` we suggest the standard's five numbers: `secretSize`, `algorithm`, `codeLength`, `period`, and `window`.
+From `totp_constants` ergo took the standard's five numbers: `secret_size`, `algorithm`, `code_length`, `period`, and `window`.
 
-In ergo, `totpValidate` and `totpGenerate` require the time, since ergo has no clock to fall back on. `checkTotpSecret` and `checkTotpCode` gain `is` twins and return their value.
+In ergo, `totpValidate` and `totpGenerate` require the time, since ergo has no clock to fall back on. `checkTotpSecret` and `checkTotpCode` have `is` twins, `isTotpSecret` and `isTotpCode`, and return their value. `totpEnroll` requires a brand and an account, where ours fills in placeholders.
 
-🔘 `guardWrongGuesses` and `guardHorizon`, the other two numbers in `totpConstants`: this application's limit on wrong guesses, with the long comment above them that reasons it out.
+🔘 `guard_wrong_guesses` and `guard_horizon`, the other two numbers in `totp_constants`: this application's limit on wrong guesses, with the long comment above them that reasons it out.
 
-`totpIdentifier` is ours rather than the standard's: a letter and a digit made from the secret's hash, so a person can find the right entry in their authenticator app. The user wants it in ergo beside the standard, with one condition: it must not be baked in. Someone using ergo for plain RFC 6238 must be able to do that without our additions. In icarus it is already optional, since `totpEnroll` adds the identifier to the account's label only when asked. It is built on `prefix2`, further down this file.
+`totpIdentifier` is ours rather than the standard's: a letter and a digit made from the secret's hash, so a person can find the right entry in their authenticator app. It is in ergo beside the standard, on one condition the user set: it is not baked in. Someone using ergo for plain RFC 6238 can do that without our additions. In icarus it is already optional, since `totpEnroll` adds the identifier to the account's label only when asked. It is built on `prefix2`, further down this file.
 
 ```js
 async function hashCashMine({now, pepper = hash_cash_pepper, size = hash_cash_size, difficulty = hash_cash_difficulty, quantity = hash_cash_quantity})
 async function hashCashValidate({ticket, now, spent, pepper = hash_cash_pepper, size = hash_cash_size, difficulty = hash_cash_difficulty, quantity = hash_cash_quantity, expiration = hash_cash_expiration})
 ```
 
-Hash cash: proof of work after the Hashcash scheme. One side spends time mining a ticket, and the other checks it quickly. These two are private in core.js and nothing in the application calls them. The user wants them in ergo for that reason rather than despite it: icarus wrote this and may never need it, and ergo is the home for primitives like it.
+Hash cash: proof of work after the Hashcash scheme. One side spends time mining a ticket, and the other checks it quickly. These two are private in core.js and nothing in the application calls them. The user wanted them in ergo for that reason rather than despite it: icarus wrote this and may never need it, and ergo is the home for primitives like it.
 
-icarus rebuilt them on December 5, 2026, so ergo can take them as they are:
+icarus rebuilt them on December 5, 2026, and ergo took them as they are:
 
 - A ticket is a bucket of puzzles rather than one, so the time a page spends mining varies much less. The essay above the functions gives the reasoning and cites the write-up it follows. The defaults are 20 puzzles of 14 bits each, which the user chose: about four or five seconds on a recent phone, few enough to fit in a handful, and each puzzle still real work.
 - The pepper, the nonce's size, the difficulty, the quantity, and how long a ticket lasts are parameters, with icarus's choices as their defaults.
@@ -178,7 +178,7 @@ Three private functions come with these: `_hashCashSolve`, `_hashCashWins`, whic
 
 A ticket is text: the pepper, the nonce in base 62, the time, the difficulty, the quantity, and then each solution, all separated by periods. Each puzzle hashes those first five parts, then the puzzle's number, then its solution.
 
-ergo will take hash cash last, after everything else here.
+In ergo, `hashCashMine` and `hashCashValidate` are public, and so is the mining for a given nonce, as `hashCashSolve`.
 
 🔘 `fraction_old_design`, `fraction`, `exponent`, `int`, and `big`: exact whole-number arithmetic, which multiplies a list of numerators and divides by a list of denominators without the numbers growing too large to hold and without ever passing through floating point. They stay in icarus for now. Their shape is JavaScript's, since each takes a number, a string, or a BigInt and answers a BigInt, and nothing calls them, so they wait on a design made for four languages. `fraction_old_design` is the earlier design that `fraction` replaced.
 
@@ -208,7 +208,7 @@ A letter, or a letter and a digit, read from the first bytes of a hash, so a per
 
 🔘 `sayPlural`, `sayHugeInteger`, and `sayNumber4`: the letter s after a count that isn't one, a number said like "802 billion", and a count in four digits or fewer. Ergo declined all three once already, and the user agrees.
 
-✅ `saySize4`, `hashProtocol`, `hashFile`, and `hashStream` are in ergo.
+✅ `saySize4`, `hash_protocol`, `hashFile`, and `hashStream` are in ergo.
 
 ## icarus/level0.js
 
@@ -235,7 +235,7 @@ export function intToText(i, m = 0)
 export function textToInt(s, m = 0)
 ```
 
-An integer to text and back, with a round trip check. icarus's take a minimum, which defaults to zero, so `textToInt('-5')` throws here. The user has decided ergo's versions take no minimum: an integer is any whole number in ergo's safe range, negative ones included.
+An integer to text and back, with a round trip check. icarus's take a minimum, which defaults to zero, so `textToInt('-5')` throws here. In ergo, they take no minimum: an integer is any whole number in ergo's safe range, negative ones included.
 
 ```js
 export function checkNumerals(s, length)
@@ -273,7 +273,7 @@ The Mulberry32 generator, which makes repeatable random-looking data from a seed
 
 ## icarus/level1.js
 
-This is where icarus first imports npm packages, and one function in it is suggested.
+This is where icarus first imports npm packages, and ergo took one function from it.
 
 🔘 The nine functions that end in `DynamicImport`: each loads an npm package.
 
@@ -291,6 +291,8 @@ function isLuhn(s)
 
 The Luhn checksum on a card number. Private in level1, inside the card validation, and pure.
 
+In ergo, `isLuhn` is public, and answers false for text that isn't numerals, where ours throws.
+
 📝 `checkDate`, `validateDate`, `getPageOffsetMinutes`, and `ageDate`: a date of birth read from text, and a person's age in whole years where their page is. Pure date arithmetic with no package behind it. They stay in icarus, where the user may rebuild them on ergo or leave them as they are.
 
 🔘 `checkWallet` and `validateWallet`: built on an npm package.
@@ -305,4 +307,4 @@ The Luhn checksum on a card number. Private in level1, inside the card validatio
 
 ## icarus/level2.js and icarus/level3.js
 
-Nothing in these files is suggested. They are this application's services and logic.
+Ergo takes nothing from these files. They are this application's services and logic.

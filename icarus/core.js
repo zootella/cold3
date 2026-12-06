@@ -739,7 +739,7 @@ test(() => {
 //           |___/ 
 
 //✅ ergo use
-export const tagLength = 21//tag length 21, long enough to be unique, short enough to be reasonable, and nanoid's default length
+export const tag_length = 21//tag length 21, long enough to be unique, short enough to be reasonable, and nanoid's default length
 let _tagMaker//make the tag maker only if we need it, and then reuse it
 //✅ ergo use
 export function Tag() {//generate a new universally unique double-clickable tag of 21 letters and numbers
@@ -767,7 +767,7 @@ export function Tag() {//generate a new universally unique double-clickable tag 
 		_tagMaker = customAlphabet(
 			//removed -_ for double-clickability, reducing 149 to 107 billion years, according to https://zelark.github.io/nano-id-cc/
 			'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
-			tagLength)
+			tag_length)
 	}
 	return _tagMaker()
 }
@@ -781,7 +781,7 @@ export function checkTag(s) { if (!isTag(s)) toss('data', {s}); return s }//retu
 export function isTag(s) {
 	return (
 		typeof s == 'string' &&
-		s.length == tagLength &&
+		s.length == tag_length &&
 		/^[0-9A-Za-z]+$/.test(s)
 	)
 }
@@ -1739,12 +1739,12 @@ But there's an app for that: npm otpauth is popular and works in a web worker, b
 Also, about backup codes: Many TOTP implementations at the user level include setting backup codes, but they're not part of the standard, and we're going to use other credentials as multiple factors for account recovery instead
 */
 //🔶 ergo care: ergo takes the standard's five numbers, and not our two guard numbers
-export const totpConstants = Object.freeze({
+export const totp_constants = Object.freeze({
 
 	//about the totp standard and our typical use of it
-	secretSize: 20,//20 bytes = 160 bits is standard and secure; longer would make the QR code denser
+	secret_size: 20,//20 bytes = 160 bits is standard and secure; longer would make the QR code denser
 	algorithm: 'SHA1',//SHA1-HMAC is what authenticator apps expect
-	codeLength: 6,//6 digit codes, what users are used to
+	code_length: 6,//6 digit codes, what users are used to
 	period: 30,//30 second refresh, also what users are used to
 	window: 1,//permit codes from the previous and next 1 time periods to work with clock synchronization and user delay
 
@@ -1775,18 +1775,18 @@ export const totpConstants = Object.freeze({
 
 	both OTP and TOTP have strength calculations related to the geometric distribution or birthday problem 🧮
 	*/
-	guardWrongGuesses: 6,//only let a first factor authenticated user enter 6 wrong code guesses
-	guardHorizon: Time.day,//every 24 hours, to make an attacker spend 105 years to reach 50% chance of correct guess
+	guard_wrong_guesses: 6,//only let a first factor authenticated user enter 6 wrong code guesses
+	guard_horizon: Time.day,//every 24 hours, to make an attacker spend 105 years to reach 50% chance of correct guess
 })
 
 //make sure codes and secret from the page are present and look ok with these helper functions
 //🔶 ergo care: ergo's has an is twin and returns its value
 export function checkTotpSecret(secret) {//a totp secret is 20 bytes encoded in base 32 like "X7C25WC6CUCF77BO7BOCVUHAZ553UKYA"
-	if (Data({base32: secret}).size() != totpConstants.secretSize) toss('check', {secret})//data performs round trip check
+	if (Data({base32: secret}).size() != totp_constants.secret_size) toss('check', {secret})//data performs round trip check
 }
 //🔶 ergo care: ergo's has an is twin and returns its value
 export function checkTotpCode(code) {//code is a string of 6 numerals that can start 0 like "012345"
-	checkNumerals(code, totpConstants.codeLength)
+	checkNumerals(code, totp_constants.code_length)
 }
 test(() => {
 	checkTotpSecret('X7C25WC6CUCF77BO7BOCVUHAZ553UKYA')
@@ -1799,7 +1799,7 @@ export async function totpEnroll({brand, account, secret, label}) {//call with l
 	if (!isText(brand)) brand = `example.com`//shouldn't be blank, but just in case
 	if (!isText(account)) account = `@anon`
 
-	if (!secret) secret = Data({random: totpConstants.secretSize})//generate a new secret, or given one from step 1 or for testing
+	if (!secret) secret = Data({random: totp_constants.secret_size})//generate a new secret, or given one from step 1 or for testing
 	let identifier = await totpIdentifier({secret})
 	if (label) account += ` [${identifier}]`//like "a2" to identify, but not help reveal, the secret
 
@@ -1812,9 +1812,9 @@ export async function totpEnroll({brand, account, secret, label}) {//call with l
 			encodeURIComponent(brand + ':' + account) + '?' +//uri must contain path, should be site:user (colon without space)
 			new URLSearchParams({
 				secret: secret.base32(),
-				algorithm: totpConstants.algorithm,
-				digits: totpConstants.codeLength.toString(),
-				period: totpConstants.period.toString(),
+				algorithm: totp_constants.algorithm,
+				digits: totp_constants.code_length.toString(),
+				period: totp_constants.period.toString(),
 				issuer: brand,//site brand name like "example.com" should be in path before colon above, and also here in params
 			})
 		),
@@ -1825,12 +1825,12 @@ export async function totpEnroll({brand, account, secret, label}) {//call with l
 export async function totpIdentifier({secret}) { return prefix2(await Data({text: secret.base32()}).hash()) }
 
 //determine if a code is valid for a secret now, pass in a time for testing
-//🔶 ergo care: ergo's requires the time
+//🔶 ergo care: ergo's requires the time, and answers false for a code that isn't six numerals in a string, where ours can match a number
 export async function totpValidate({secret, code, now}) {//only pass in tick count now for testing
 	if (!now) now = Now()//validate based on the time right now, trusted server clock
 
-	for (let i = -totpConstants.window; i <= totpConstants.window; i++) {//our window is 1, so we'll loop 3 times
-		let t = now + (i * totpConstants.period * Time.second)
+	for (let i = -totp_constants.window; i <= totp_constants.window; i++) {//our window is 1, so we'll loop 3 times
+		let t = now + (i * totp_constants.period * Time.second)
 		let correct = await totpGenerate({secret, now: t})
 		if (code == correct) return true
 	}
@@ -1843,7 +1843,7 @@ const totp_counter_offset = 4//and our count fits in 32 bits, so it sits in the 
 export async function totpGenerate({secret, now}) {//exported for demonstration components only, ttd february
 
 	//counter: given a number of milliseconds since the start of 1970, generate the 8 bytes to hash
-	let period = Math.floor(now / (totpConstants.period * Time.second))
+	let period = Math.floor(now / (totp_constants.period * Time.second))
 	let counter = new Uint8Array(totp_counter_size)
 	;(new DataView(counter.buffer)).setUint32(totp_counter_offset, period, false)//store in last 4 bytes, big-endian
 	let array = (await hmacSha1(secret, Data({array: counter}))).array()
@@ -1855,8 +1855,8 @@ export async function totpGenerate({secret, now}) {//exported for demonstration 
 		((array[offset + 1] & 0xff) << 16) |//keep all bits, shift 16
 		((array[offset + 2] & 0xff) << 8) |//keep all bits, shift 8
 		(array[offset + 3] & 0xff)//keep all bits, no shift
-	) % Math.pow(10, totpConstants.codeLength)//modulo by 10^codeLength to get final code
-	return code.toString().padStart(totpConstants.codeLength, '0')//convert to string with leading zeros
+	) % Math.pow(10, totp_constants.code_length)//modulo by 10^code_length to get final code
+	return code.toString().padStart(totp_constants.code_length, '0')//convert to string with leading zeros
 }
 test(async () => {
 
@@ -4139,7 +4139,7 @@ noop(async () => { const {nanoid} = await (await import('./level1.js')).fuzzDyna
 	//here's what your Tag() function looked like before you extracted the implementation from nanoid to move it down to level0
 	function nanoidTag() {
 		const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'//removed -_ for double-clickability, reducing 149 to 107 billion years, according to https://zelark.github.io/nano-id-cc/
-		return nanoid.customAlphabet(alphabet, tagLength)()//tag length 21, long enough to be unique, short enough to be reasonable, and nanoid's default length
+		return nanoid.customAlphabet(alphabet, tag_length)()//tag length 21, long enough to be unique, short enough to be reasonable, and nanoid's default length
 	}
 	for (let i = 0; i < 20; i++) log(`${nanoidTag()} from nanoid and ${Tag()} from Tag()`)//sanity check that they look the same
 })
@@ -4439,11 +4439,11 @@ test(() => {
 
 //a new simple protocol that can hash huge files on both the server and the page; introducing the "Fuji" system 🗻
 //✅ ergo use
-export const hashProtocol = {
+export const hash_protocol = {
 	pieces: Object.freeze({title: 'Fuji.Pieces.SHA256.4MiB.', size: 4*Size.mb}),
 	tips:   Object.freeze({title: 'Fuji.Tips.SHA256.4KiB.',   size: 4*Size.kb}),
 }
-test(() => { ok(hashProtocol.pieces.size == 4_194_304); ok(hashProtocol.tips.size == 4096) })
+test(() => { ok(hash_protocol.pieces.size == 4_194_304); ok(hash_protocol.tips.size == 4096) })
 /*
 4 MiB hashes in ~10ms similar to the frequency of page animation frames,
 uploads in under a second over a typical cable modem, and
@@ -4455,7 +4455,7 @@ so hard drive reads can be as fast as possible 💽
 //given a standard JavaScript File object (extends Blob) and size, quickly compute just the tip hash
 //works in local Node testing and a browser page with Uppy, but not in Lambda Node! (where we can only get a stream)
 //✅ ergo use
-export async function hashFile({file, size, protocol = hashProtocol}) {
+export async function hashFile({file, size, protocol = hash_protocol}) {
 	if(!(file && size > 0 && file.size == size)) toss('bounds', {file, size})//file is a JavaScript File object, which extends Blob
 
 	//based on the file size, pick stripes at the start, middle, and end for us to hash quickly
@@ -4488,7 +4488,7 @@ export async function hashFile({file, size, protocol = hashProtocol}) {
 //given a ReadableStream (Web Streams API), compute both the tip hash and the piece hash
 //works everywhere: local and Lambda Node, and Uppy on a page
 //🔶 ergo care: ergo's reports progress once for each read, not once for each piece
-export async function hashStream({stream, size, protocol = hashProtocol, onProgress, signal}) {
+export async function hashStream({stream, size, protocol = hash_protocol, onProgress, signal}) {
 	signal?.throwIfAborted()
 	if (!(stream && size > 0)) toss('bounds', {stream, size})
 
@@ -4630,7 +4630,7 @@ function testFile(data) {
 	return {data, file, stream}
 }
 //given a mulberry seed, file size, and hashing protocol instructions, hash the file and stream, comparing and returning the results
-async function testHashFile({seed, size, protocol = hashProtocol}) {
+async function testHashFile({seed, size, protocol = hash_protocol}) {
 	let data = mulberryData({seed, size})
 	let f = testFile(data)
 	let hashedFile = await hashFile({file: f.file, size: f.data.size(), protocol})

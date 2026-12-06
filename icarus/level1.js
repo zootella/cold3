@@ -5,7 +5,7 @@ wrapper,
 import {//from core
 Time, inSeconds, Size,
 say, look, defined,
-tagLength, Tag, checkTagOrBlank, isTagOrBlank, checkTag, isTag,
+tag_length, Tag, checkTagOrBlank, isTagOrBlank, checkTag, isTag,
 Bin, Data, checkSizeStartEnd, randomBetween,
 cut,
 fraction, exponent, int, big,
@@ -183,7 +183,7 @@ test(() => {
 export const Limit = Object.freeze({
 
 	//program types
-	tag: tagLength,//tags are exactly 21 characters, like "JhpmKdxqPtxv6zXZWglBL"
+	tag: tag_length,//tags are exactly 21 characters, like "JhpmKdxqPtxv6zXZWglBL"
 	hash: hash_length,//a sha256 hash value in base32 without padding is exactly 52 characters, like "FTZE3OS7WCRQ4JXIHMVMLOPCTYNRMHS4D6TUEXTTAQZWFE4LTASA"
 
 	//user submission limits

@@ -2,7 +2,7 @@
 
 import {
 browserIsBesideAppStore,
-takeNumerals, totpConstants,
+takeNumerals, totp_constants,
 } from 'icarus'
 
 //this component renders the in-flight enrollment straight from credentialStore.enrollment, and its parent mounts it only while that snapshot truth exists--so finishing, cancelling, or expiring unmounts it, and the interaction state below resets by dying with it, no cleanup function for flow code to remember
@@ -15,7 +15,7 @@ const refStatus = ref('')//note to try again if that code isn't valid
 const refEnterButton = ref(null)//Enter button for initial code validation
 
 const computedCode = computed(() => takeNumerals(refCode.value))//strip non-digits
-const computedCodeOk = computed(() => computedCode.value.length == totpConstants.codeLength)//true if box has what could be a valid code, good enough to post (but only the server knows if valid)
+const computedCodeOk = computed(() => computedCode.value.length == totp_constants.code_length)//true if box has what could be a valid code, good enough to post (but only the server knows if valid)
 
 function onAdd() {//mobile: hand off to authenticator app
 	refOpened.value = true//reveals code input when user swipes back

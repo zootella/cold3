@@ -9,7 +9,7 @@ Tag, isTag, checkTagOrBlank, checkTag,
 Data, decryptData, hash_size, sameText,
 hmacSha256,
 checkHash, checkHashOrBlank, hashText, hashObject, given,
-totpEnroll, totpValidate, totpGenerate, checkTotpCode, checkTotpSecret, totpConstants,
+totpEnroll, totpValidate, totpGenerate, checkTotpCode, checkTotpSecret, totp_constants,
 otpGenerate, otpPrefix, prefix_alphabet,
 makePlain, makeObject, makeText, checkPlain,
 safefill, deindent,
@@ -461,8 +461,8 @@ export async function credentialTotpVerify({userTag, code}) {
 	checkTotpSecret(secret)
 
 	//protect guesses on this secret from a brute force attack, which would succeed quickly
-	let n = await trailCount(safefill`TOTP wrong guess: secret ${secret}`, totpConstants.guardHorizon)
-	if (n >= totpConstants.guardWrongGuesses) {
+	let n = await trailCount(safefill`TOTP wrong guess: secret ${secret}`, totp_constants.guard_horizon)
+	if (n >= totp_constants.guard_wrong_guesses) {
 		await ledgerAdd({action: 'Totp.', event: 'Refused.', userTag, json: {outcome: 'Later.', code}})//the guard tripped: whoever this is has the password and is hammering the inner door, and this row names the ip of the try that tripped it
 		return {ok: false, outcome: 'Later.'}
 	}
