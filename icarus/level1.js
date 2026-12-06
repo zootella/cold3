@@ -9,7 +9,7 @@ tagLength, Tag, checkTagOrBlank, isTagOrBlank, checkTag, isTag,
 Bin, Data, checkSizeStartEnd, randomBetween,
 cut,
 fraction, exponent, int, big,
-hashSize, hashLength, hashText, isHash, isHashOrBlank, given,
+hash_size, hash_length, hashText, isHash, isHashOrBlank, given,
 makePlain, makeObject, makeText, isPlain,
 totpValidate,
 safefill, deindent,
@@ -184,7 +184,7 @@ export const Limit = Object.freeze({
 
 	//program types
 	tag: tagLength,//tags are exactly 21 characters, like "JhpmKdxqPtxv6zXZWglBL"
-	hash: hashLength,//a sha256 hash value in base32 without padding is exactly 52 characters, like "FTZE3OS7WCRQ4JXIHMVMLOPCTYNRMHS4D6TUEXTTAQZWFE4LTASA"
+	hash: hash_length,//a sha256 hash value in base32 without padding is exactly 52 characters, like "FTZE3OS7WCRQ4JXIHMVMLOPCTYNRMHS4D6TUEXTTAQZWFE4LTASA"
 
 	//user submission limits
 	name: 42,//user names and route slugs, super sized from twitter 15, 20 reddit, 30 gmail, and 32 tumblr
@@ -1458,7 +1458,7 @@ export async function prefix39(data) {//BIP-39 word (first 4 chars) + 2 or 3 dig
 	return word + digits
 }
 noop(async () => {
-	let d = Data({random: hashSize})//32 bytes, same size as a SHA-256 hash
+	let d = Data({random: hash_size})//32 bytes, same size as a SHA-256 hash
 
 	log('', deindent`
 		${d.base16()}  ~base16

@@ -60,8 +60,8 @@ Compares two secrets in time that doesn't depend on where they differ. It refuse
 In ergo, a blank is judged by ergo's own `trim`, which differs from JavaScript's at two characters, U+FEFF and U+0085.
 
 ```js
-export const hashSize
-export const hashLength
+export const hash_size
+export const hash_length
 export function checkHash(s)
 export function isHash(s)
 ```
@@ -197,8 +197,8 @@ ergo will take hash cash last, after everything else here.
 🔘 `makePlain`, `makeObject`, `makeText`, `checkPlain`, and `isPlain`: about JavaScript objects and how they print as JSON. Staying in icarus for the same reason.
 
 ```js
-export const prefixAlphabet
-export function prefix1(data, alphabet = prefixAlphabet)
+export const prefix_alphabet
+export function prefix1(data, alphabet = prefix_alphabet)
 export function prefix2(data)
 ```
 

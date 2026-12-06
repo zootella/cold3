@@ -99,7 +99,7 @@ export function sayDate(t) {
 }
 
 //say a tick count like "Fri04:09p39.470s" using the local offset in the wrapper, for logs and staff
-//🔶 ergo care: ergo's is a different function under this name, which takes a template
+//📝 ergo build
 export function sayTick(t) {
 	if (!t) return '(not yet)'//don't render 1970jan1 as a time something actually happened
 	let d = new Date(t - wrapper.local)//offset manually, then we'll use UTC methods below

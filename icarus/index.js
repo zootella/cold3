@@ -286,7 +286,7 @@ Outline, textToOutline, dataToOutline,
 
 Tag, tagLength, checkTagOrBlank, isTagOrBlank, checkTag, isTag,
 randomBetweenLight, randomBetween, otpPrefix, otpGenerate,
-hashSize, hashLength, checkHash, isHash, sha256, hashText, hashObject, random32,
+hash_size, hash_length, checkHash, isHash, sha256, hashText, hashObject, random32,
 passwordBits, passwordStrength, passwordCycles, passwordHash,
 encryptData, decryptData, encryptSymmetric,
 hmacSha1, hmacSha256,
@@ -306,6 +306,6 @@ sayPlural, sayHugeInteger, saySize4, sayNumber4,
 hashFile, hashStream, hashProtocol,
 
 liveBox,
-prefixAlphabet, prefix1, prefix2,
+prefix_alphabet, prefix1, prefix2,
 
 } from './core.js'

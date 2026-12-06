@@ -6,11 +6,11 @@ import {//from core
 Time, inSeconds,
 say, look, defined,
 Tag, isTag, checkTagOrBlank, checkTag,
-Data, decryptData, hashSize, sameText,
+Data, decryptData, hash_size, sameText,
 hmacSha256,
 checkHash, checkHashOrBlank, hashText, hashObject, given,
 totpEnroll, totpValidate, totpGenerate, checkTotpCode, checkTotpSecret, totpConstants,
-otpGenerate, otpPrefix, prefixAlphabet,
+otpGenerate, otpPrefix, prefix_alphabet,
 makePlain, makeObject, makeText, checkPlain,
 safefill, deindent,
 random32,
@@ -102,7 +102,7 @@ async function _vhsSign(secret, path, now, expiration, seed) {//so we've factore
 }
 test(async () => {
 	let secret = Data({base16: '8d64b043e91a4e08e492ae37b8ac96bdb89877865b9dbcbe7789766216854f90'})//example test secret
-	ok(secret.size() == hashSize)
+	ok(secret.size() == hash_size)
 	let path = '/folder1/folder2/'
 	let now = 1733858021895
 	let expiration = 2*Time.hour
@@ -168,7 +168,7 @@ export const otpConstants = {//factory settings for OTP codes to prove email and
 	short:       4,//can be short like "1234".
 	standard:    6,//after that, longer like "123456"
 
-	alphabet: prefixAlphabet,//21 letters that don't look like numbers "ABCDEFHJKMNPQRTUVWXYZ" omitting gG~9, iI~1, lL~1, oO~0, sS~5
+	alphabet: prefix_alphabet,//21 letters that don't look like numbers "ABCDEFHJKMNPQRTUVWXYZ" omitting gG~9, iI~1, lL~1, oO~0, sS~5
 	/*
 	For a 50% chance to guess correctly we need N guesses such that:
 		(1 - p)^N = 0.5   where p = 1/(total possible codes)

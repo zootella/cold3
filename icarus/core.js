@@ -970,11 +970,11 @@ test(() => {
 
 //compute the 32 byte SHA-256 hash value of data
 //✅ ergo use, these two
-export const hashSize = 32//the hash value is 32 bytes
-export const hashLength = 52//which is 52 characters in base 32 without padding
+export const hash_size = 32//the hash value is 32 bytes
+export const hash_length = 52//which is 52 characters in base 32 without padding
 //✅ ergo use
 export function checkHash(s) { if (!isHash(s)) toss('data', {s}); return s }
-const hash_pattern = new RegExp(`^[A-Z2-7]{${hashLength - 1}}[AQ]$`)//52 base32 characters hold 260 bits and a hash is 256, so the last character's four spare bits must be zero, leaving it A or Q
+const hash_pattern = new RegExp(`^[A-Z2-7]{${hash_length - 1}}[AQ]$`)//52 base32 characters hold 260 bits and a hash is 256, so the last character's four spare bits must be zero, leaving it A or Q
 //✅ ergo use
 export function isHash(s) { return typeof s == 'string' && hash_pattern.test(s) }
 export function checkHashOrBlank(s) { if (!isHashOrBlank(s)) toss('data', {s}); return s }
@@ -1020,18 +1020,18 @@ test(async () => {
 test(async () => {
 	let d = Data({random: 500})//hash 500 random bytes, different every time we run the test
 	let h = await sha256(d)
-	ok(h.size() == hashSize)//32 byte hash value, around 44 base62 characters
+	ok(h.size() == hash_size)//32 byte hash value, around 44 base62 characters
 	let d2 = await sha256(Data({text: 'hello'}))
 	ok(d2.base16() == '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824')//found on the web
 	ok(d2.base32() == 'FTZE3OS7WCRQ4JXIHMVMLOPCTYNRMHS4D6TUEXTTAQZWFE4LTASA')//not found on the web
-	ok(d2.base32().length == hashLength)
+	ok(d2.base32().length == hash_length)
 	ok((await Data({text: 'hello'}).hash()).base32() == 'FTZE3OS7WCRQ4JXIHMVMLOPCTYNRMHS4D6TUEXTTAQZWFE4LTASA')//hash method with await is somewhat clumsy, ttd november2025
 })
 export function random32() {//return 32 random bytes in base32, quickly making a fake new hash value for testing
-	return Data({random: hashSize}).base32()
+	return Data({random: hash_size}).base32()
 }
 test(() => {
-	ok(random32().length == hashLength)
+	ok(random32().length == hash_length)
 })
 
 //                                            _ 
@@ -1088,7 +1088,7 @@ export function liveBox(s) {//move to another level by moving this, as well as t
 }
 
 const password_salt_size = 16//PBKDF2 uses 16 bytes of salt
-const password_hash_size = 32//and produces 32 byte values (same as hashSize) because the derived key is AES-256
+const password_hash_size = 32//and produces 32 byte values (same as hash_size) because the derived key is AES-256
 const password_laps = 3//run three laps of the speed test to discount a slow warmup
 const password_duration_target = 500//take half a second on the user's computer to secure their password
 const password_iterations_per_cycle = 100_000//for convenience, we'll count interations in units of 100k each
@@ -1356,11 +1356,11 @@ async function _hmac(hashAlgorithm, secretData, messageData) {//given shared sec
 	|___/_._o________o_._\___| wtx */return Data({buffer: b})
 }
 test(async () => {
-	//log(Data({random: hashSize}).base16())//uncomment to generate secure random secret to share and store securely
+	//log(Data({random: hash_size}).base16())//uncomment to generate secure random secret to share and store securely
 
 	let sharedSecretData = Data({base16: 'f9b9079fa7021b0c67f26de8758cde5b02e1944dade0e9041d00e808a4b21cc7'})//example shared secret both sides have secure
 	let signature = await hmacSha256(sharedSecretData, Data({text: 'example message'}))
-	ok(signature.size() == hashSize)//hmac hashes are 32 bytes
+	ok(signature.size() == hash_size)//hmac hashes are 32 bytes
 	ok(signature.base16() == '1b8f8b63c8bacedebe05f030e05f325c185cb8fe771abcb07987688e823928b4')
 	ok(signature.base64() == 'G4+LY8i6zt6+BfAw4F8yXBhcuP53GryweYdojoI5KLQ=')
 
@@ -1583,7 +1583,7 @@ test(async () => {//alice and bob derive the same shared secret from each other'
 	let secretAlice = await curveDerive(alice.privateKey, bob.publicKey)
 	let secretBob = await curveDerive(bob.privateKey, alice.publicKey)
 	ok(secretAlice.base62() == secretBob.base62())//same shared secret from both sides
-	ok(secretAlice.size() == hashSize)//32 bytes, ready to use as an AES-256 key
+	ok(secretAlice.size() == hash_size)//32 bytes, ready to use as an AES-256 key
 })
 test(async () => {//premade ecdh keys produce the expected shared secret
 	let alicePrivate = curveJwkToKey(Data({base62: 'Up9gPNaVRu0q8YeR8bGaSbatPKkaUH8h8bGaSbatPK9eT7CXNHlXPNWr8YerScLaB29gT7ZXEX95Ip8h8cjXEX9MQJDIGNPCTtTZGtLwQpsZSMaKTaTwHMItG6iGZiPsIrOs0LIY0lHrLgD7SXB29w8YdXIu8wUcWrM50fGriIHsAK70hNsTwT3aYCZadQaGuE4IuKbLDTqamPrLMC3jXB29YScOXEX9IBJ8sDX8h8bIXEX8kDqT8HteuIqGBD5WxNriPZPESZk2H6iNtPwGMD2J3KtC4PAUZ5xK4ecINSXVI'}))//a jwk of 224 bytes
@@ -3244,9 +3244,9 @@ test(() => {//what it refuses: everything a trip through stringification would q
 // |_|                        
 
 //✅ ergo use
-export const prefixAlphabet = 'ABCDEFHJKMNPQRTUVWXYZ'//21 letters that don't look like numbers, omitting gG~9, iI~1, lL~1, oO~0, sS~5
+export const prefix_alphabet = 'ABCDEFHJKMNPQRTUVWXYZ'//21 letters that don't look like numbers, omitting gG~9, iI~1, lL~1, oO~0, sS~5
 //🔶 ergo care: ergo keeps this inside otpPrefix, and doesn't offer it alone
-export function prefix1(data, alphabet = prefixAlphabet) {//single letter from alphabet, defaults to prefixAlphabet (21 letters)
+export function prefix1(data, alphabet = prefix_alphabet) {//single letter from alphabet, defaults to prefix_alphabet (21 letters)
 	let v = data.view()
 	let u = v.getUint32(0, false)
 	return alphabet[u % alphabet.length]//2^32 mod 21 = 4, so 4 of 21 letters are ~0.0000005% more likely (for default alphabet)
@@ -3752,15 +3752,15 @@ test(() => {//_quotedToData returns null for empty, false for invalid
 })
 noop(() => {//visual inspection: 50 random 32-byte values (sha256 hash length) in quoted encoding
 	let s = ''
-	for (let i = 0; i < 50; i++) s += '\n' + dataToQuoted(Data({random: hashSize}))
+	for (let i = 0; i < 50; i++) s += '\n' + dataToQuoted(Data({random: hash_size}))
 	log(s)
 })
 noop(() => {//length demonstration: quoted encoding on random 32-byte data (sha256 hash length)
 	let plain = 0, shorter = 0, same = 0, longer = 0, total = 0
-	const base16_length = hashSize * 2
+	const base16_length = hash_size * 2
 	let deadline = Date.now() + 1000
 	while (Date.now() < deadline) {
-		let d = Data({random: hashSize})
+		let d = Data({random: hash_size})
 		let q = dataToQuoted(d)
 		let isPlain = (q == d.base16())
 		if      (isPlain)                  plain++
@@ -3771,7 +3771,7 @@ noop(() => {//length demonstration: quoted encoding on random 32-byte data (sha2
 	}
 	let quoted = shorter + same + longer
 	log('\n' + deindent`
-		${commas(total)} random ${hashSize}-byte values in 1 second
+		${commas(total)} random ${hash_size}-byte values in 1 second
 		${(plain/total*100).toFixed(3)}% stayed plain base16
 		${(quoted/total*100).toFixed(3)}% got quoted sections: ${(shorter/total*100).toFixed(3)}% shorter, ${(same/total*100).toFixed(3)}% same, ${(longer/total*100).toFixed(3)}% longer
 	`)
@@ -4169,7 +4169,7 @@ async function cycle4648(size) { const {otpauth} = await (await import('./level1
 	ok(d1.base16() == d2.base16())
 }
 noop(async () => {
-	async function f1() { let size = hashSize;               await cycle4648(size) }//a sha256 hash value is 32 bytes (256 bits) 52 base32 characters
+	async function f1() { let size = hash_size;              await cycle4648(size) }//a sha256 hash value is 32 bytes (256 bits) 52 base32 characters
 	async function f2() { let size = 20;                     await cycle4648(size) }//a standard TOTP secret is 20 bytes (160 bits) 32 base32 characters
 	async function f3() { let size = randomBetween(1, 8);    await cycle4648(size) }//short
 	async function f4() { let size = randomBetween(1, 1024); await cycle4648(size) }//longer
@@ -4505,7 +4505,7 @@ export async function hashStream({stream, size, protocol = hashProtocol, onProgr
 
 	//for the pieces hash, the summary we'll hash is the title followed by hashes of pieces of file data (hashing hashes, not file data)
 	let piecesTitle = Data({text: `${protocol.pieces.title}${size}.`})
-	let piecesBin = Bin(piecesTitle.size() + (hashSize * measurePieces.pieces))//space for title followed by hashes of every piece
+	let piecesBin = Bin(piecesTitle.size() + (hash_size * measurePieces.pieces))//space for title followed by hashes of every piece
 	piecesBin.add(piecesTitle)
 
 	//for for the tips hash, the summary we'll hash is the title followed by stripes of file data (hashing file data, not hashes)

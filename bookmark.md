@@ -53,12 +53,10 @@ The scratch scripts that did this were not kept. The method is simple to repeat:
 
 About thirty `use`, thirty-five `care`, ten `build`. The user had hoped for mostly green, so we sorted the orange into kinds and began turning them.
 
-- **Only the name differed.** Done. We renamed ours to ergo's: `hashSize`, `hashLength`, `prefixAlphabet`, `sha256`, `symmetricMakeKey`, and `hmacSha1` with `hmacSha256` in place of one `hmacSign`.
+- **Only the name differed.** Done. We renamed ours to ergo's: `sha256`, `symmetricMakeKey`, and `hmacSha1` with `hmacSha256` in place of one `hmacSign`. Three constants went the other way. `hash_size`, `hash_length`, and `prefix_alphabet` are snake case here, and ergo has decided to write its JavaScript constants in snake case too, in `../ergo/screaming-snake-choice.md`. Until ergo makes that change its names for these three are camel case, and the `ergo use` marks on them are ahead of the facts. `tagLength`, `hashProtocol`, and `totpConstants` are camel case on both sides and wait on what ergo settles for them.
 - **Same on good input, different on bad.** Not started. This is where we paused. One side throws where the other answers, or one checks an argument the other doesn't: `isLuhn`, `hashCashValidate` on a negative solution, `mulberryData`'s seed, the TOTP checks' missing `is` twins, `saySize4`, `randomBetween`, the time that ergo's TOTP functions require, the whitespace tag ergo's `cut` family accepts, and the minimum that `textToInt` and `intToText` still take here and ergo's don't. The last touches the most call sites.
 - **Two whitespace characters.** `isText`, `sameText`, `deindent`, `otpPrefix`, and `passwordHash` judge by JavaScript's `trim` here and by Unicode's list in ergo. They differ only at a byte order mark and U+0085. We leaned toward leaving these orange.
 - **A different shape.** `Data` and `Bin`, `Outline` and the quoted encoding, `hashStream`, `Time`'s month tables, the TOTP enrollment functions, and `passwordHash` taking cycles where ergo's takes iterations. `hashText` and the two quoted functions belong here too, since their differences come from ergo's Data being able to be empty.
-
-One mark is known to be in the wrong bucket: `sayTick` is marked `care` and should be `build`.
 
 Whether to keep turning orange into green, or to stop here and return when it is time to bring ergo in, is the user's call. He said either is fine.
 
