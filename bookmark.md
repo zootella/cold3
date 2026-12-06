@@ -33,7 +33,7 @@ Another Claude session works in `../ergo`. The user moves between the two.
 - `passwordHash` returns a Data. `passwordBits` is new and reports strength as a number of bits.
 - Bare numbers in this code have names, kept right above the functions that use them.
 
-**Wrote the manifest.** `manifest-for-ergo.md` walks `icarus/core.js`, `level0.js`, and `level1.js` top to bottom. A function suggested for ergo sits in a fenced block, copied exactly from the code. Everything else is prose under a mark: already in ergo, not suggested and why, or staying here to be rebuilt later. Ergo read it, built its JavaScript edition from it, and was finishing the other three languages when we paused.
+**Wrote the manifest.** `manifest-for-ergo.md` walks `icarus/core.js`, `level0.js`, and `level1.js` top to bottom. A function ergo has sits on a line in a fenced block, as the code declares it, behind the same mark it carries in the code, and a `care` line ends with the difference in the mark's own words. A function to rebuild, or one ergo doesn't have, is a paragraph. Ergo read it, built its JavaScript edition from it, and was finishing the other three languages when we paused.
 
 **Marked our own code.** One comment line above each function ergo has or will have:
 
@@ -51,10 +51,10 @@ The scratch scripts that did this were not kept. The method is simple to repeat:
 
 ## Where the marks stand, and what the orange ones are
 
-About thirty `use`, thirty-five `care`, ten `build`. The user had hoped for mostly green, so we sorted the orange into kinds and began turning them.
+Counted by function, `care` slightly outnumbers `use`, at about forty each, with about a dozen `build`. The user had hoped for mostly green, so we sorted the orange into kinds and began turning them.
 
 - **Only the name differed.** Done. We renamed ours to ergo's: `sha256`, `symmetricMakeKey`, and `hmacSha1` with `hmacSha256` in place of one `hmacSign`. Constants went the other way. Ergo writes a JavaScript constant in snake case, by the rule in `../ergo/quad-style.md`, and the constants we share have its names: `hash_size`, `hash_length`, `prefix_alphabet`, `tag_length`, `hash_protocol`, and `totp_constants` with its members, like `secret_size` and `code_length`.
-- **Same on good input, different on bad.** Not started. This is where we paused. One side throws where the other answers, or one checks an argument the other doesn't: `isLuhn`, `hashCashValidate` on a negative solution, `mulberryData`'s seed, the TOTP checks' missing `is` twins, `saySize4`, `randomBetween`, the time that ergo's TOTP functions require, the whitespace tag ergo's `cut` family accepts, and the minimum that `textToInt` and `intToText` still take here and ergo's don't. The last touches the most call sites.
+- **Same on good input, different on bad.** Under way. One side throws where the other answers, or one checks an argument the other doesn't. Closed on December 6: the TOTP checks have their `is` twins, `totpValidate` turns away a code that isn't text, `isNumerals` takes zero as a length, and `mulberryData` checks its seed and size. Still open: `isLuhn`, `hashCashValidate` on a negative solution, `saySize4`, `randomBetween`, the time that ergo's TOTP functions require, the whitespace tag ergo's `cut` family accepts, and the minimum that `textToInt` and `intToText` still take here and ergo's don't. The last touches the most call sites.
 - **Two whitespace characters.** `isText`, `sameText`, `deindent`, `otpPrefix`, and `passwordHash` judge by JavaScript's `trim` here and by Unicode's list in ergo. They differ only at a byte order mark and U+0085. We leaned toward leaving these orange.
 - **A different shape.** `Data` and `Bin`, `Outline` and the quoted encoding, `hashStream`, `Time`'s month tables, the TOTP enrollment functions, and `passwordHash` taking cycles where ergo's takes iterations. `hashText` and the two quoted functions belong here too, since their differences come from ergo's Data being able to be empty.
 

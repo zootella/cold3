@@ -292,7 +292,7 @@ encryptData, decryptData, encryptSymmetric,
 hmacSha1, hmacSha256,
 rsaEncrypt, rsaDecrypt,
 curveMakeSigningKeys, curveSign, curveVerify, curveMakeAgreementKeys, curveDerive,
-totpEnroll, totpIdentifier, totpValidate, totpGenerate, totp_constants, checkTotpSecret, checkTotpCode,
+totpEnroll, totpIdentifier, totpValidate, totpGenerate, totp_constants, checkTotpSecret, isTotpSecret, checkTotpCode, isTotpCode,
 
 checkSameText, sameText,
 fraction, exponent, int, big,

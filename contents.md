@@ -18,7 +18,7 @@ Context for the next session rather than a list of steps: the three projects and
 
 ## manifest-for-ergo.md — what ergo takes from icarus
 
-A walk through core.js, level0.js, and level1.js in file order. A function suggested for ergo sits in a fenced block, copied exactly from the code, and everything else is accounted for in prose under a mark. Ergo built from it, so it is a record of an agreement and changes only when the code under it does.
+A walk through core.js, level0.js, and level1.js in file order, and the guide to the day icarus calls ergo. A function ergo has sits in a fenced block behind the mark it carries in the code: identical, different in a way the line says, or staying here to be rebuilt. What ergo doesn't have is accounted for in prose. The marks here and in the code always agree.
 
 # Durable documentation — the finished end
 

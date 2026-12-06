@@ -277,9 +277,10 @@ grid(async () => {//totp verify: a right code proves the app again, a wrong one 
 	let userTag = Tag()
 	await credentialTotpEnroll1({userTag})
 	let secret = (await _totpChallengeRows(userTag))[0].json.secret//a fresh secret, so the trail's count of wrong guesses starts at zero for this test
-	let code = await totpGenerate({secret: Data({base32: secret}), now: Now()})
-	ok((await credentialTotpEnroll2({userTag, code})).ok)
+	ok((await credentialTotpEnroll2({userTag, code: await totpGenerate({secret: Data({base32: secret}), now: Now()})})).ok)
 
+	ageNow(2*Time.minute)//past the code she enrolled with, which is spent
+	let code = await totpGenerate({secret: Data({base32: secret}), now: Now()})
 	ok((await credentialTotpVerify({userTag, code})).ok)//the code her app shows
 	let wrong = await credentialTotpVerify({userTag, code: code == '000000' ? '000001' : '000000'})
 	ok(!wrong.ok && wrong.outcome == 'Wrong.')
@@ -291,6 +292,36 @@ grid(async () => {//totp verify: a right code proves the app again, a wrong one 
 	ok((await _ledger(userTag, 'Totp.', 'Proven.')).length == 2)//the enrollment and the one right code
 	let tossed = false; try { await credentialTotpVerify({userTag: Tag(), code}) } catch (e) { tossed = true }
 	ok(tossed)//a user who isn't enrolled can't be here; the page ghosts the control
+})
+grid(async () => {//totp verify: a right code works once, the one that finished enrollment included; sent again it is refused as used, two sent together can't both pass, and her app's next code works as usual
+	let {clear} = await getDatabase()
+	await clear('credential_table')
+	let userTag = Tag()
+	await credentialTotpEnroll1({userTag})
+	let secret = (await _totpChallengeRows(userTag))[0].json.secret
+	let first = await totpGenerate({secret: Data({base32: secret}), now: Now()})
+	ok((await credentialTotpEnroll2({userTag, code: first})).ok)
+	ok((await credentialTotpVerify({userTag, code: first})).outcome == 'Used.')//the code that finished enrollment did its one job
+
+	ageNow(2*Time.minute)//her app has moved on
+	let code = await totpGenerate({secret: Data({base32: secret}), now: Now()})
+	ok((await credentialTotpVerify({userTag, code})).ok)//the first time
+	let again = await credentialTotpVerify({userTag, code})//somebody who watched her type it sends the same code
+	ok(!again.ok && again.outcome == 'Used.')
+	ageNow(30*Time.second)//the next period, where the code still falls inside the window
+	ok((await credentialTotpVerify({userTag, code})).outcome == 'Used.')
+	let refused = await _ledger(userTag, 'Totp.', 'Refused.')
+	ok(refused.length == 3 && refused.every(r => r.json.outcome == 'Used.') && refused.filter(r => r.json.code == code).length == 2)//each replay on the record, and none counted as a wrong guess
+	ok((await _ledger(userTag, 'Totp.', 'Proven.')).length == 2)//the enrollment and the one time the code worked
+
+	ageNow(2*Time.minute)//and moved on again
+	ok((await credentialTotpVerify({userTag, code})).outcome == 'Wrong.')//the old code is out of its window, and wrong like any other
+	let next = await totpGenerate({secret: Data({base32: secret}), now: Now()})
+	let [r1, r2] = await Promise.all([credentialTotpVerify({userTag, code: next}), credentialTotpVerify({userTag, code: next})])//two requests carry her new code at the same moment
+	ok(!(r1.ok && r2.ok))//never both
+
+	ageNow(2*Time.minute)
+	ok((await credentialTotpVerify({userTag, code: await totpGenerate({secret: Data({base32: secret}), now: Now()})})).ok)//and a fresh code is as good as ever
 })
 async function _totpChallengeRows(userTag) {//a user's Challenged. rows, her enrollment in flight, newest first, at most one; the enroll tests read the secret from the row the way her authenticator app holds it from the qr code
 	return await credentialRows({user_tag: userTag, type_text: 'Totp.', event_text: 'Challenged.'})

@@ -499,7 +499,7 @@ function checkSameArray(a1, a2) {
 //                                  
 
 //base32, for hash values in the database, so they can be short, but also always the same length
-const base32Alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+const base32_alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 let base32Decoder // Lookup table for decoding, make once on first use
 let base32Set //Set for checking that text that is supposed to be a hash value in base32 looks ok
 function _arrayToBase32(a) {
@@ -510,20 +510,20 @@ function _arrayToBase32(a) {
 		value = (value << 8) | a[i] // Shift value left by 8 bits and OR with current byte
 		bits += 8; // Increase bit counter by 8
 		while (bits >= 5) { // While there are enough bits for a Base32 character
-			s += base32Alphabet[(value >>> (bits - 5)) & 31] // Extract top 5 bits, convert to Base32 char
+			s += base32_alphabet[(value >>> (bits - 5)) & 31] // Extract top 5 bits, convert to Base32 char
 			bits -= 5 // Decrease bit counter by 5
 		}
 	}
 	if (bits > 0) {
-		s += base32Alphabet[(value << (5 - bits)) & 31] // Handle remaining bits
+		s += base32_alphabet[(value << (5 - bits)) & 31] // Handle remaining bits
 	}
 	return s;
 }
 function _base32ToArray(s) {
 	if (!base32Decoder) { // On first run, initialize lookup array
 		base32Decoder = new Uint8Array(256)
-		for (let i = 0; i < base32Alphabet.length; i++) {
-			base32Decoder[base32Alphabet.charCodeAt(i)] = i // Map Base32 chars to their indices
+		for (let i = 0; i < base32_alphabet.length; i++) {
+			base32Decoder[base32_alphabet.charCodeAt(i)] = i // Map Base32 chars to their indices
 		}
 	}
 	let bits = 0 // Bit counter
@@ -549,8 +549,8 @@ function _base32ToArray(s) {
 // |_.__/ \__,_|___/\___|\___/_____|
 //                                  
 
-const alphabet62Int    = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'//ascii order, for integers, below
-const alphabet62Stream = '1023456789ABCDEFIGHJKLMNOPQRSTUVjWXYZabcdefghkmnlopqrstuvwxyzi'//narrow characters in popular spots, for data
+const base62_int_alphabet    = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'//ascii order, for integers, below
+const base62_stream_alphabet = '1023456789ABCDEFIGHJKLMNOPQRSTUVjWXYZabcdefghkmnlopqrstuvwxyzi'//narrow characters in popular spots, for data
 /*                        ^               ^               ^               ^            ^
 				 moved character '1'             'I'             'j'             'l'          'i'
 								to index  0               16              32              48           61
@@ -585,8 +585,8 @@ function _arrayToBase62(a) {
 		code = code >>> (10 - bitIndex) // Shift it to the right to read it as a number       ----------101101
 		
 		// Describe the 6 bits with a numeral or letter, 111100 is 60, if 61 move forward 4, not 6
-		if (code < 61) { s += alphabet62Stream.charAt(code); i += 6 } // 000000 0 through 111100 60 append character at that index
-		else           { s += alphabet62Stream.charAt(61);   i += 4 } // 111101 61, 111110 62, and 111111 63 append 'i' and move past '1111'
+		if (code < 61) { s += base62_stream_alphabet.charAt(code); i += 6 } // 000000 0 through 111100 60 append character at that index
+		else           { s += base62_stream_alphabet.charAt(61);   i += 4 } // 111101 61, 111110 62, and 111111 63 append 'i' and move past '1111'
 	}
 	return s
 }
@@ -602,7 +602,7 @@ function _base62ToArray(s) {
 
 		// Get a character from the text
 		c = s.charAt(i)
-		code = alphabet62Stream.indexOf(c)
+		code = base62_stream_alphabet.indexOf(c)
 		if (code < 0) toss('data', {s})
 
 		// Insert the bits from code into hold
@@ -626,18 +626,18 @@ function _base62ToInt(s, trip) {
 	checkText(s)
 	let i = 0
 	for (let sIndex = 0; sIndex < s.length; sIndex++) {
-		i = (i * 62) + alphabet62Int.indexOf(s[sIndex])
+		i = (i * 62) + base62_int_alphabet.indexOf(s[sIndex])
 	}
 	if (trip) checkSame(s, _intToBase62(i, false))//runs checkInt0(i), which you should do before returning it
 	return i
 }
 function _intToBase62(i, trip) {
 	checkInt0(i)
-	if (i == 0) return alphabet62Int[0]
+	if (i == 0) return base62_int_alphabet[0]
 	let remaining = i
 	let s = ''
 	while (remaining > 0) {//loop until there's no quantity remaining to encode
-		s = alphabet62Int[remaining % 62] + s//prefix s with the character the distance into alphabet of the base62 remainder 
+		s = base62_int_alphabet[remaining % 62] + s//prefix s with the character the distance into alphabet of the base62 remainder 
 		remaining = Math.floor(remaining / 62)//move 62x larger
 	}
 	if (trip) checkSame(i, _base62ToInt(s, false))
@@ -1780,17 +1780,29 @@ export const totp_constants = Object.freeze({
 })
 
 //make sure codes and secret from the page are present and look ok with these helper functions
-//🔶 ergo care: ergo's has an is twin and returns its value
-export function checkTotpSecret(secret) {//a totp secret is 20 bytes encoded in base 32 like "X7C25WC6CUCF77BO7BOCVUHAZ553UKYA"
-	if (Data({base32: secret}).size() != totp_constants.secret_size) toss('check', {secret})//data performs round trip check
+//✅ ergo use, these two
+export function checkTotpSecret(secret) { if (!isTotpSecret(secret)) toss('check'); return secret }//and nothing of the secret in the error
+export function isTotpSecret(secret) {//a totp secret is 20 bytes encoded in base 32 like "X7C25WC6CUCF77BO7BOCVUHAZ553UKYA"
+	return typeof secret == 'string' && /^[A-Z2-7]{32}$/.test(secret)//20 bytes are 160 bits, exactly 32 characters of 5 bits each, with none to spare
 }
-//🔶 ergo care: ergo's has an is twin and returns its value
-export function checkTotpCode(code) {//code is a string of 6 numerals that can start 0 like "012345"
-	checkNumerals(code, totp_constants.code_length)
+//✅ ergo use, these two
+export function checkTotpCode(code) { if (!isTotpCode(code)) toss('check', {code}); return code }
+export function isTotpCode(code) {//code is a string of 6 numerals that can start 0 like "012345"
+	return isNumerals(code, totp_constants.code_length)
 }
 test(() => {
-	checkTotpSecret('X7C25WC6CUCF77BO7BOCVUHAZ553UKYA')
-	checkTotpCode('012345')//sanity check that these don't throw
+	ok(isTotpSecret('X7C25WC6CUCF77BO7BOCVUHAZ553UKYA'))
+	ok(!isTotpSecret('x7c25wc6cucf77bo7bocvuhaz553ukya'))//lowercase
+	ok(!isTotpSecret('X7C25WC6CUCF77BO7BOCVUHAZ553UKY'))//a character short
+	ok(!isTotpSecret(''))
+	ok(!isTotpSecret())
+
+	ok(isTotpCode('012345'))//a code can start with zero
+	ok(!isTotpCode('12345'))
+	ok(!isTotpCode('1234567'))
+	ok(!isTotpCode(' 12345'))
+	ok(!isTotpCode(123456))//a number is not a code
+	ok(!isTotpCode(['123456']))//and neither is an array holding one
 })
 
 //make the qr code for the user to scan to set up their authenticator app
@@ -1825,9 +1837,10 @@ export async function totpEnroll({brand, account, secret, label}) {//call with l
 export async function totpIdentifier({secret}) { return prefix2(await Data({text: secret.base32()}).hash()) }
 
 //determine if a code is valid for a secret now, pass in a time for testing
-//🔶 ergo care: ergo's requires the time, and answers false for a code that isn't six numerals in a string, where ours can match a number
+//🔶 ergo care: ergo's requires the time
 export async function totpValidate({secret, code, now}) {//only pass in tick count now for testing
 	if (!now) now = Now()//validate based on the time right now, trusted server clock
+	if (!isTotpCode(code)) return false//a code that isn't six numerals in a string is just wrong, so the loose comparison below only ever meets text
 
 	for (let i = -totp_constants.window; i <= totp_constants.window; i++) {//our window is 1, so we'll loop 3 times
 		let t = now + (i * totp_constants.period * Time.second)
@@ -1929,10 +1942,12 @@ More puzzles make the time steadier but the ticket longer, and the gain runs out
 
 All the puzzles in a ticket share one header, the settings they were mined to, a random nonce the page makes up, and the time the page says it is. Each puzzle is that header, then the puzzle's number, then the solution, so a solution can't be moved to another place in the ticket or to another ticket. The ticket is the header and then every solution, all separated by periods.
 
+The server keeps a box of the nonces of the tickets it has accepted, and hands it to each check, so a ticket is spent once. Nothing here remembers anything between calls, so the box is the caller's, to keep wherever it keeps things, and to empty: a ticket is refused once its time is further from the server's clock than the expiration, so a nonce can be forgotten two expirations after its ticket was accepted.
+
 What this does not do is tell a person from a machine. Code written for the purpose hashes far faster than a page can. Hash cash puts a price on bulk abuse; it doesn't stop a determined attacker.
 */
 const hash_cash_pepper = 'Fuji'//prevent 🌈 table attacks
-const hash_cash_size = 16//bytes of random nonce the page makes up, so no two tickets are alike
+const hash_cash_nonce_size = 16//bytes of random nonce the page makes up, so no two tickets are alike
 const hash_cash_difficulty = 14//leading 0 bits the hash of each puzzle must start with; one more doubles the work
 const hash_cash_quantity = 20//puzzles in a ticket; more makes the time to mine one steadier, and the ticket longer
 const hash_cash_expiration = Time.minute//how far the time in a ticket may be from the server's clock, either way; room for the mining, a slow device, and a page clock that's off
@@ -1940,8 +1955,8 @@ const hash_cash_header_parts = 5//the pepper, nonce, time, difficulty, and quant
 const hash_cash_tries_per_breath = 10_000//how many tries the page makes before it pauses to let the browser's main thread breathe
 
 //the page takes time to mine a valid ticket for the server, to the server's stated requirements and with a recent timestamp now
-//✅ ergo use
-async function hashCashMine({now, pepper = hash_cash_pepper, size = hash_cash_size, difficulty = hash_cash_difficulty, quantity = hash_cash_quantity}) {
+//🔶 ergo care: ergo's times the work by the real clock, where ours follows the simulated one
+async function hashCashMine({now, pepper = hash_cash_pepper, size = hash_cash_nonce_size, difficulty = hash_cash_difficulty, quantity = hash_cash_quantity}) {
 	let nonce = Data({random: size})//page quickly makes its own challenge...
 	let began = Now()//keep track of how long this takes us
 	let ticket = await _hashCashSolve({pepper, nonce, now, difficulty, quantity})//...but then has to do real work to solve it
@@ -1970,7 +1985,7 @@ async function _hashCashWins({header, puzzle, solution, difficulty}) {//does thi
 //the server quickly validates a ticket against the same requirements it stated
 //spent is a Set the caller keeps, where we look for, and leave, the nonce of each ticket we accept
 //🔶 ergo care: ergo's answers false for a negative solution, where ours throws
-async function hashCashValidate({ticket, now, spent, pepper = hash_cash_pepper, size = hash_cash_size, difficulty = hash_cash_difficulty, quantity = hash_cash_quantity, expiration = hash_cash_expiration}) {
+async function hashCashValidate({ticket, now, spent, pepper = hash_cash_pepper, size = hash_cash_nonce_size, difficulty = hash_cash_difficulty, quantity = hash_cash_quantity, expiration = hash_cash_expiration}) {
 	checkInt1(now); checkInt1(expiration)//the server's own clock and its own setting; without them the expiry check below would pass a ticket of any age
 	let parts = ticket.split('.')
 	if (parts.length != hash_cash_header_parts + quantity) return false//the header, then one solution for each puzzle we asked for
@@ -1996,6 +2011,7 @@ async function hashCashValidate({ticket, now, spent, pepper = hash_cash_pepper, 
 		let solution = textToInt(parts[hash_cash_header_parts + puzzle])
 		if (!(await _hashCashWins({header, puzzle, solution, difficulty}))) return false
 	}
+	if (spent.has(nonceText)) return false//ask again, since we awaited above, and the same ticket may have been accepted in the meantime
 	spent.add(nonceText)//put the used nonce in the box 🎟️ only now, so a page can't spam the box with tickets that aren't valid
 	return true
 }
@@ -2059,6 +2075,9 @@ test(async () => {//a fixed nonce always mines the same ticket, so these values 
 	ok(await hashCashValidate({ticket, now, spent, ...settings}))
 	ok(spent.has('11421lI50jS82IdB31rE3l'))//accepting a ticket leaves its nonce in the box
 	ok(!(await hashCashValidate({ticket, now, spent, ...settings})))//so the same ticket can't be spent twice
+	let spent3 = new Set()
+	let together = await Promise.all([hashCashValidate({ticket, now, spent: spent3, ...settings}), hashCashValidate({ticket, now, spent: spent3, ...settings})])//two requests carry the same ticket at the same moment
+	ok(together.filter(r => r).length == 1)//exactly one is accepted
 	let spent2 = new Set()
 	ok(!(await hashCashValidate({ticket: ticket.replace('.114.65.', '.115.65.'), now, spent: spent2, ...settings})))
 	ok(spent2.size == 0)//and a ticket that fails leaves nothing behind
@@ -4454,7 +4473,7 @@ so hard drive reads can be as fast as possible 💽
 
 //given a standard JavaScript File object (extends Blob) and size, quickly compute just the tip hash
 //works in local Node testing and a browser page with Uppy, but not in Lambda Node! (where we can only get a stream)
-//✅ ergo use
+//🔶 ergo care: ergo's times itself by the real clock, where ours follows the simulated one
 export async function hashFile({file, size, protocol = hash_protocol}) {
 	if(!(file && size > 0 && file.size == size)) toss('bounds', {file, size})//file is a JavaScript File object, which extends Blob
 

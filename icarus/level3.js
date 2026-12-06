@@ -453,7 +453,8 @@ export async function credentialTotpRemove({userTag}) {
 }
 
 //an enrolled user typed the six digits their app shows, to sign in or before something that wants a second factor; check the code against their secret
-//returns {ok: true} on a right code, or {ok: false, outcome} with Wrong. for a wrong one and Later. when the guard has seen too many wrong ones inside its horizon; tosses if the user isn't enrolled, because the page ghosts this control when she isn't
+//returns {ok: true} on a right code, or {ok: false, outcome} with Wrong. for a wrong one, Used. for a right one sent a second time, and Later. when the guard has seen too many wrong ones inside its horizon
+//tosses if the user isn't enrolled, because the page ghosts this control when she isn't
 export async function credentialTotpVerify({userTag, code}) {
 	checkTag(userTag); checkTotpCode(code)
 	let {secret} = await _totpRead({userTag})
@@ -469,6 +470,10 @@ export async function credentialTotpVerify({userTag, code}) {
 
 	let valid = await totpValidate({secret: Data({base32: secret}), code})
 	if (valid) {//guess at code from page is correct
+		if (!(await _totpSpend({secret, code}))) {//right, but this code was already accepted once
+			await ledgerAdd({action: 'Totp.', event: 'Refused.', userTag, json: {outcome: 'Used.', code}})//a replay isn't a guess, so the guard doesn't count it; this row names the ip that sent it
+			return {ok: false, outcome: 'Used.'}
+		}
 		await trailAdd(safefill`TOTP right guess: secret ${secret}`)//we can use this to detect if a user has a totp they haven't used in months, and maybe lost
 		await ledgerAdd({action: 'Totp.', event: 'Proven.', userTag})//she proved control of the app again
 		return {ok: true}
@@ -477,6 +482,14 @@ export async function credentialTotpVerify({userTag, code}) {
 		await ledgerAdd({action: 'Totp.', event: 'Refused.', userTag, json: {outcome: 'Wrong.', code}})//the trail counts the guess for the guard; the ledger names the ip that made it
 		return {ok: false, outcome: 'Wrong.'}
 	}
+}
+//mark a right code spent, and answer true if this is the first time we've accepted it
+//the standard says a code works once; somebody who watched her type it has a minute and a half to send it again
+async function _totpSpend({secret, code}) {
+	let message = safefill`TOTP code accepted: secret ${secret} code ${code}`
+	let life = (2*totp_constants.window + 1) * totp_constants.period * Time.second//a code is right in its own period and the one on either side
+	await trailAdd(message)//add before we count, so two requests racing with the same code each find the other's row
+	return (await trailCount(message, life)) == 1
 }
 
 /*
@@ -528,6 +541,7 @@ export async function credentialTotpEnroll2({userTag, code}) {
 	let valid = await totpValidate({secret: Data({base32: enrollingSecret}), code})
 	if (!valid) return {ok: false, outcome: 'BadCode.'}//rate limiting not necessary during enrollment, because the page is already showing the secret in the qr uri, so guarding guesses would defend nothing; the start stands, so she can try again with the code in front of her
 
+	await _totpSpend({secret: enrollingSecret, code})//the code that finishes enrollment is spent too, so it can't go on to verify
 	await credentialTotpSet({userTag, secret: enrollingSecret})//the start becomes the enrollment, the same row edited to Proven., so nothing is left in flight to resume
 	return {ok: true}
 }

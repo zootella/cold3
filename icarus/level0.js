@@ -403,7 +403,7 @@ export function checkNumerals(s, length) {//s must be one or many numerals, opti
 export function isNumerals(s, length) {//true if s is not blank and only numerals 0-9, can start 0
 	if (!isText(s)) return false//blank or not a string
 	if (!/^\d+$/.test(s)) return false//not all numerals
-	if (length && s.length != length) return false//required length wrong
+	if (length != undefined && s.length != length) return false//required length wrong, and zero is a length, which no numerals have
 	return true
 }
 //✅ ergo use
@@ -419,6 +419,7 @@ test(() => {
 	ok(isNumerals('123', 3))
 	ok(!isNumerals('123', 4))
 	ok(!isNumerals('', 0))//length is correct, but is numerals needs non-blank
+	ok(!isNumerals('123', 0))//and zero is a length to require, not a way to require none
 
 	ok(takeNumerals('') == '')
 	ok(takeNumerals('A') == '')
@@ -488,8 +489,10 @@ test(() => {
 
 
 //given an integer seed like 12345 and a byte size, make random-looking but deterministic and repeatable data
-//🔶 ergo care: ergo's refuses a seed or size that isn't a whole number, zero or more
+//🔶 ergo care: ergo's wraps its seed at 32 bits as it steps, so the bytes differ past about 19 megabytes
 export function mulberryData({seed, size}) {
+	if (!isInt0(seed) || seed > 0xFFFFFFFF) toss('bounds', {seed})//the generator's state is 32 bits, so a seed is too
+	checkInt0(size)
 	function rng() {//Mulberry32 is a well-known small PRNG by Tommy Ettinger from 2018
 		seed += 0x6D2B79F5
 		let t = seed

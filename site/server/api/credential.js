@@ -185,7 +185,7 @@ async function doorHandleBelow({door, body, action, browserHash}) {
 		//here on the server, we validate the code
 		} else if (action == 'TotpValidate.') {
 			let result = await credentialTotpVerify({userTag: user.userTag, code: body.code})//checks the code against her secret, behind the guard against brute force, and writes the ledger rows that show an attacker at the inner door
-			if (!result.ok) return {success: false, outcome: result.outcome}//Wrong., or Later. when the guard has tripped
+			if (!result.ok) return {success: false, outcome: result.outcome}//Wrong., Used. for a code sent twice, or Later. when the guard has tripped
 
 		// 🟠 wallet
 		//wallet proof step 1: page requests a nonce for SIWE (Sign-In with Ethereum, EIP-4361)
