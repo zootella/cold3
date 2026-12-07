@@ -1806,7 +1806,7 @@ test(() => {
 })
 
 //make the qr code for the user to scan to set up their authenticator app
-//🔶 ergo care: ergo keeps our identifier optional, apart from the standard
+//🔶 ergo care: ergo's requires a brand and an account, where ours fills in placeholders, and refuses a secret that isn't 20 bytes
 export async function totpEnroll({brand, account, secret, label}) {//call with label: true to get the helpful "... [a5]"
 	if (!isText(brand)) brand = `example.com`//shouldn't be blank, but just in case
 	if (!isText(account)) account = `@anon`
@@ -1833,7 +1833,7 @@ export async function totpEnroll({brand, account, secret, label}) {//call with l
 	}
 }
 //compute the given totp secret's hash identifier like "g3" to show the user text like "... [g3]" to make it easier to find in the authenticator app
-//🔶 ergo care: ergo keeps it optional, apart from the standard
+//✅ ergo use
 export async function totpIdentifier({secret}) { return prefix2(await Data({text: secret.base32()}).hash()) }
 
 //determine if a code is valid for a secret now, pass in a time for testing

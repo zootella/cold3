@@ -173,8 +173,8 @@ Details every edition matches:
 ✅ export function isTotpSecret(secret)
 ✅ export function checkTotpCode(code)
 ✅ export function isTotpCode(code)
-🔶 export async function totpEnroll({brand, account, secret, label})//ergo keeps our identifier optional, apart from the standard
-🔶 export async function totpIdentifier({secret})//ergo keeps it optional, apart from the standard
+🔶 export async function totpEnroll({brand, account, secret, label})//ergo's requires a brand and an account, where ours fills in placeholders, and refuses a secret that isn't 20 bytes
+✅ export async function totpIdentifier({secret})
 🔶 export async function totpValidate({secret, code, now})//ergo's requires the time
 🔶 export async function totpGenerate({secret, now})//ergo's requires the time
 ```
@@ -184,7 +184,7 @@ RFC 6238. `totpGenerate` and `totpValidate` take the time as a parameter, and ic
 Where the 🔶 lines differ:
 
 - `totp_constants` in ergo holds the standard's five numbers: `secret_size`, `algorithm`, `code_length`, `period`, and `window`, with the same values as ours.
-- ergo's `totpEnroll` requires a brand and an account, where ours fills in `example.com` and `@anon`, and refuses a secret that isn't 20 bytes. Given both, the two answer the same, with the label and without.
+- ergo's `totpEnroll` throws without a brand and an account, where ours fills in `example.com` and `@anon`. Given both and a 20 byte secret, the two answer the same, with the label and without.
 - icarus's `totpValidate` reads its own clock when the time is left out, which is how both of its callers use it. With the time given, the two answer the same for any code, text or not.
 - `totpGenerate` gives the same codes. The two part ways only past the year 6053, since ergo writes the count of periods across all 8 bytes the standard gives it and ours writes the low 4.
 
