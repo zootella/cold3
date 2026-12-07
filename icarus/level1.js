@@ -3,20 +3,19 @@ import {//from wrapper
 wrapper,
 } from './wrapper.js'
 import {//from core
-Time, inSeconds, Size,
+Time, month_names, inSeconds, Size,
 say, look, defined,
 tag_length, Tag, checkTagOrBlank, isTagOrBlank, checkTag, isTag,
 Bin, Data, checkSizeStartEnd, randomBetween,
 cut,
 fraction, exponent, int, big,
-hash_size, hash_length, hashText, isHash, isHashOrBlank, given,
+hash_size, hash_length, hashText, sha256, isHash, isHashOrBlank, given,
 makePlain, makeObject, makeText, isPlain,
 totpValidate,
 safefill, deindent,
-prefix1, prefix2,
 } from './core.js'
 import {//from level0
-Now, sayDate, sayTick,
+Now, sayDate, sayStamp,
 noop, test, ok, toss, checkInt, checkInt0, isText, isString, isInt, isInt0, isInt1,
 checkNumerals, takeNumerals,
 log,
@@ -222,7 +221,7 @@ test(async () => {
 	f('𝕏', 2, 4)
 
 	ok(Tag().length == Limit.tag)//program types
-	ok((await Data({random: 4}).hash()).base32().length == Limit.hash)
+	ok((await sha256(Data({random: 4}))).base32().length == Limit.hash)
 })
 test(() => {
 	let limit; ok(cropToLimit('123456', limit, 5) == '12345')//limit not set, so goes to the required given default
@@ -999,7 +998,7 @@ export function validateDate(raw) {
 		ok: true,
 		f0: adjusted,//store in database to record and identify duplicates
 		f1: adjusted,//not really used, would be the form we would hand to an API
-		f2: `${year}-${Time.months.oneToJan[month]}-${day}`,//form to show to the user on the page
+		f2: `${year}-${month_names[month - 1].slice(0, 3)}-${day}`,//form to show to the user on the page
 		raw,//exactly the string we were given
 		year, month, day,//component information for use by code, these are numbers, not text, for instance
 	}
@@ -1447,7 +1446,7 @@ noop(() => {//and a rudimentary fuzz buster:
 
 export async function prefix39(data) {//BIP-39 word (first 4 chars) + 2 or 3 digits, always 6 chars, 297500 unique values
 	let wordlist = await wordlistDynamicImport()
-	let v = data.view()
+	let a = data.array(), v = new DataView(a.buffer, a.byteOffset, a.byteLength)//read the bytes as numbers, without copying them
 	let w = wordlist[v.getUint16(0, false) % 2048]//bytes 0-1 for word, 2^16 mod 2^11 = 0, zero bias
 	let word = w.slice(0, 4)
 	word = word[0].toUpperCase() + word.slice(1)
@@ -1464,8 +1463,6 @@ noop(async () => {
 		${d.base62()}  ~base62
 		${d.base64()}  ~base64
 
-		${prefix1(d)}  ~prefix1, 21 values, 50% collision after ~5 hashes (use for OTP)
-		${prefix2(d)}  ~prefix2, 260 values, 50% collision after ~19 hashes (use for TOTP)
 		${await prefix39(d)}  ~prefix39, 297,500 values, 50% collision after ~655 hashes (use for seal/wrapper/Sticker)
 	`)
 })
@@ -1475,8 +1472,8 @@ ways to show a long hash value uniquely and tersely:
 otpPrefix(s, alphabet) - hashes the text s, reads first 4 bytes as uint32, mods by alphabet length to pick one letter.
 	used to prefix an otp code with a letter like "A-1234" so the user can tell which code goes with which action.
 
-totpIdentifier({secret}) - hashes the secret's base32, slices first 3 characters of the base32 result.
-	appended to totp label as "[X2B]" so the user can find the right entry in their authenticator app.
+totpIdentifier({secret}) - hashes the secret's base32, reads bytes 0-3 as a letter a-z and bytes 4-7 as one digit.
+	appended to totp label as "[g3]" so the user can find the right entry in their authenticator app.
 
 sayFloppy(wrapper) - uses wrapper.label (BIP-39 word + 2-3 digits from prefix39) for the ascii art disk label.
 	shown as "name ~ Word12" on the floppy disk, identifying a build
@@ -1487,8 +1484,8 @@ hashSummary(data) - reads first 4 bytes as uint32, mods by 2600 to produce one l
 ttd february, rigth now this is standalone and in addition to implementations in different sections
 but you can see that you like:
 
-D  ~prefix1, 21 values, 50% collision after ~5 hashes (use for OTP)
-e0  ~prefix2, 260 values, 50% collision after ~19 hashes (use for TOTP)
+D  ~otpPrefix, 21 values, 50% collision after ~5 hashes (use for OTP)
+e0  ~totpIdentifier, 260 values, 50% collision after ~19 hashes (use for TOTP)
 Bare74  ~prefix39, 297,500 values, 50% collision after ~655 hashes (use for seal/wrapper/Sticker)
 */
 

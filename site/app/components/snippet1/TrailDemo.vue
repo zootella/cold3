@@ -1,7 +1,7 @@
 <script setup>//alternative with Button
 
 import {
-sayTick, hashText,
+sayStamp, hashText,
 } from 'icarus'
 
 const refMessage = ref('hi')
@@ -23,7 +23,7 @@ async function clicked(action) {
 	refDoing.value = true
 	let t = Now()
 	let task = await fetchWorker('/trail', action, {message: refMessage.value})
-	refNow.value = sayTick(t)
+	refNow.value = sayStamp(t)
 	refDuration.value = Now() - t
 
 	refHash.value = task.hash

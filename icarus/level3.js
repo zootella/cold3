@@ -16,7 +16,7 @@ safefill, deindent,
 random32,
 } from './core.js'
 import {//from level0
-Now, sayDate, sayTick,
+Now, sayDate, sayStamp,
 log, logTo, noop, test, ok, toss,
 textToInt, isText, checkText, checkString, isString,
 checkInt, checkInt0, checkInt1, roundDown,
@@ -452,6 +452,49 @@ export async function credentialTotpRemove({userTag}) {
 	await ledgerAdd({action: 'Totp.', event: 'Removed.', userTag})
 }
 
+/*
+What RFC 6238 asks of the side that checks a code, and what we do about each part.
+
+A code works once. Section 5.2 says the verifier must not accept a second attempt of a code after it has validated the first. credentialTotpVerify keeps that rule. It records a right code in the trail, by its secret and its six digits, and refuses the same code as Used. for as long as the code would still pass. It writes that record before it counts, so two requests carrying one code at the same moment each find the other's row, and both are refused. Letting exactly one of them through would take a unique index to say which came first, and the trail has none. Refusing both is the safe way to be wrong, and the person types the next code.
+
+Where we knowingly differ: the code that finishes an enrollment is not recorded. Read strictly, that check is a validation too, so the same code can be accepted once more while it lasts. We leave it that way on purpose. A person who enrolls and is asked for a code a moment later is still looking at the same six digits, and refusing them would fail someone who did everything right. And the rule would protect nothing there: anyone placed to see that code is looking at the QR code beside it, which is the secret itself. The standard calls provisioning out of its scope, in section 4.2.
+
+The window. Section 5.2 recommends allowing at most one time step for delay. We take the step before and the step after, the window in totp_constants, so a code can pass for up to 90 seconds.
+
+Guesses. Six digits are a million possibilities, so a verifier has to limit wrong ones; the note and the two numbers below are how we chose our limit. A code refused as Used. is not counted as a wrong guess, since it isn't one, and it is written to the ledger all the same.
+
+The secret. Section 5.1 recommends encrypting stored keys. Ours is kept in base32 in the user's Totp. row, protected as the database is protected and no further.
+*/
+/*
+code entry must be supplemented by a rate limiting method,
+as an attacker who gets to the code guess box could quickly try all million possibilities
+consider a simple guard that only allows N guesses in a time period P--how do we choose N and P?
+lower N is more secure, but a sloppy user is inconvenienced by locking their own account
+longer P is more secure, but makes an attack to send intentional wrong guesses to lock the user's account more impactful
+
+so what's the equation?
+S = B/P = ln(0.5) / ln(1 - (3 * N/1000000))
+- 0.5 is 50% chance of guessing correctly
+- 1000000 is total possible 6 digit codes
+- 3 is number of targets a guess can match for previous, current, next time windows
+the attacker is limited to N guesses every P period time, creating a guard that breaks in B lifetime
+guard strength is S = B/P, the system breaks after this many time period durations
+let's plug in some N guesses to calculate the resulting S strength multiplier
+N  4 guesses: S 57761 (/365.25 for a P of 24 hours = 158 years to break)
+N  6 guesses: S 38507 (105 years) 📌 we're going to pick this one
+N 12 guesses: S 19253 (52 years, allowing more guesses means a shorter lifetime to break)
+
+also solved the same equation holding break time constant at 100 years which is 36525 days
+to be able to go between N guesses allowed in P_days time period
+P_days = 36525 * ln(1 - (3 * N / 1000000)) / ln(0.5)
+N = (1000000 / 3) * (1 - e^(P_days * ln(0.5) / 36525))
+played around with those in wolfram alpha; more guesses fit in longer time periods
+
+both OTP and TOTP have strength calculations related to the geometric distribution or birthday problem 🧮
+*/
+export const totp_guard_wrong_guesses = 6//only let a first factor authenticated user enter 6 wrong code guesses
+const totp_guard_horizon = Time.day//every 24 hours, to make an attacker spend 105 years to reach 50% chance of correct guess
+
 //an enrolled user typed the six digits their app shows, to sign in or before something that wants a second factor; check the code against their secret
 //returns {ok: true} on a right code, or {ok: false, outcome} with Wrong. for a wrong one, Used. for a right one sent a second time, and Later. when the guard has seen too many wrong ones inside its horizon
 //tosses if the user isn't enrolled, because the page ghosts this control when she isn't
@@ -462,13 +505,13 @@ export async function credentialTotpVerify({userTag, code}) {
 	checkTotpSecret(secret)
 
 	//protect guesses on this secret from a brute force attack, which would succeed quickly
-	let n = await trailCount(safefill`TOTP wrong guess: secret ${secret}`, totp_constants.guard_horizon)
-	if (n >= totp_constants.guard_wrong_guesses) {
+	let n = await trailCount(safefill`TOTP wrong guess: secret ${secret}`, totp_guard_horizon)
+	if (n >= totp_guard_wrong_guesses) {
 		await ledgerAdd({action: 'Totp.', event: 'Refused.', userTag, json: {outcome: 'Later.', code}})//the guard tripped: whoever this is has the password and is hammering the inner door, and this row names the ip of the try that tripped it
 		return {ok: false, outcome: 'Later.'}
 	}
 
-	let valid = await totpValidate({secret: Data({base32: secret}), code})
+	let valid = await totpValidate({secret: Data({base32: secret}), code, now: Now()})
 	if (valid) {//guess at code from page is correct
 		if (!(await _totpSpend({secret, code}))) {//right, but this code was already accepted once
 			await ledgerAdd({action: 'Totp.', event: 'Refused.', userTag, json: {outcome: 'Used.', code}})//a replay isn't a guess, so the guard doesn't count it; this row names the ip that sent it
@@ -483,13 +526,12 @@ export async function credentialTotpVerify({userTag, code}) {
 		return {ok: false, outcome: 'Wrong.'}
 	}
 }
-//mark a right code spent, and answer true if this is the first time we've accepted it
-//the standard says a code works once; somebody who watched her type it has a minute and a half to send it again
+//mark a right code spent, and answer true if this is the first time we've accepted it; somebody who watched her type it has a minute and a half to send it again
 async function _totpSpend({secret, code}) {
 	let message = safefill`TOTP code accepted: secret ${secret} code ${code}`
 	let life = (2*totp_constants.window + 1) * totp_constants.period * Time.second//a code is right in its own period and the one on either side
 	await trailAdd(message)//add before we count, so two requests racing with the same code each find the other's row
-	return (await trailCount(message, life)) == 1
+	return (await trailCount(message, life)) == 1//alone means first; two that tie both count two, and both are refused
 }
 
 /*
@@ -513,7 +555,7 @@ she then removed. The ledger rows are the evidence that she tried.
 
 async function _totpEnrollAccount(userTag) {//name the entry in the user's authenticator app, so they can tell ours apart from everyone else's
 	let userName = await credentialNameGet({userTag})
-	return userName?.name?.f1 ? `@${userName.name.f1}` : null//later use email if the user has that, ttd march
+	return userName?.name?.f1 ? `@${userName.name.f1}` : '@anon'//later use email if the user has that, ttd march
 }
 
 //totp enrollment step 1: the user wants an authenticator app as a second factor, so make them a secret and write the start of the enrollment for step 2
@@ -538,10 +580,9 @@ export async function credentialTotpEnroll2({userTag, code}) {
 	if (!enrollingSecret) return {ok: false, outcome: 'Expired.'}//she took too long, cancelled, or never started; every way, the remedy is the same, start over
 	checkTotpSecret(enrollingSecret)
 
-	let valid = await totpValidate({secret: Data({base32: enrollingSecret}), code})
+	let valid = await totpValidate({secret: Data({base32: enrollingSecret}), code, now: Now()})
 	if (!valid) return {ok: false, outcome: 'BadCode.'}//rate limiting not necessary during enrollment, because the page is already showing the secret in the qr uri, so guarding guesses would defend nothing; the start stands, so she can try again with the code in front of her
 
-	await _totpSpend({secret: enrollingSecret, code})//the code that finishes enrollment is spent too, so it can't go on to verify
 	await credentialTotpSet({userTag, secret: enrollingSecret})//the start becomes the enrollment, the same row edited to Proven., so nothing is left in flight to resume
 	return {ok: true}
 }

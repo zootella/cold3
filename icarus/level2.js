@@ -13,7 +13,7 @@ safefill, deindent, cutAfterLast,
 random32,
 } from './core.js'
 import {//from level0
-Now, sayDate, sayTick, isExpired,
+Now, sayDate, sayStamp, isExpired,
 log, logTo, noop, test, ok, toss,
 checkInt, checkInt0, checkInt1, isInt1, isText, checkText, checkString,
 toStringOrBlank,
@@ -86,7 +86,7 @@ export function stickerParts() {
 	//about this Sticker we're making right now
 	sticker.tag     = Tag()                //"9GkRWuj1CU2ButpEh0lly" a Sticker includes a new unique tag which may be useful
 	sticker.now     = Now()                //1751041319370 and a tick right now to go along with it
-	sticker.nowText = sayTick(sticker.now) //"Fri10:21a59.370s"
+	sticker.nowText = sayStamp(sticker.now) //"Fri10:21a59.370s"
 
 	//from environment detection
 	let e = senseEnvironment()
@@ -244,7 +244,7 @@ export async function runTestsSticker() {
 	let results = await runTests()
 	let sticker = stickerParts()
 	if (results.success) {
-		results.summary = `${sticker.hashText} ${sticker.where} ${results.duration}ms ✅ ${results.passes} assertions in ${results.tests} tests on ${sayTick(results.time)}`
+		results.summary = `${sticker.hashText} ${sticker.where} ${results.duration}ms ✅ ${results.passes} assertions in ${results.tests} tests on ${sayStamp(results.time)}`
 	} else {
 		results.summary = `${sticker.hashText} ${sticker.where} ❌ ${results.message}`
 	}
@@ -1475,7 +1475,7 @@ async function prepareLog(status, type, label, headline, watch) {
 
 		//and then add our custom stuff
 		tag: sticker.tag,//tag this log entry so if you see it two places you know it's the same one, not a second identical one
-		when: sayTick(sticker.now),//human readable time local to reader, not computer; the tick number is also logged, in sticker.nowTick
+		when: sayStamp(sticker.now),//human readable time local to reader, not computer; the tick number is also logged, in sticker.nowTick
 		sticker: sticker,//put the whole sticker in here, which includes the complete code hash, the tags we found to sense what environment this is, and the tick count now as we're preparing the log object
 		watch: {}//message (datadog required) and watch (our custom property) are the two important ones we fill in below
 	}
@@ -1483,7 +1483,7 @@ async function prepareLog(status, type, label, headline, watch) {
 	//set the watch object, and compose the message
 	if (headline != '↓') headline = `"${headline}"`//put quotes around a headline
 	d.watch = watch//machine parsable; human readable is later lines of message using look() below
-	d.message = `${sayTick(sticker.now)} [${label}] ${headline} ${sticker.where}.${sticker.sealedText}.${sticker.hashText} ${sticker.tag} ‹SIZE›\n${look(watch)}`
+	d.message = `${sayStamp(sticker.now)} [${label}] ${headline} ${sticker.where}.${sticker.sealedText}.${sticker.hashText} ${sticker.tag} ‹SIZE›\n${look(watch)}`
 
 	//prepare the body
 	let b, s, size, m, l

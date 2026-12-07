@@ -3,7 +3,7 @@ import {//from wrapper
 wrapper,
 } from './wrapper.js'
 import {//from core
-Time, Size, inSeconds,
+Time, month_names, Size, inSeconds,
 cut2,
 say, look, defined, given,
 int, big,
@@ -54,7 +54,7 @@ export async function runTests(tests) {
 				success: false,
 				time:    t,
 				error:   e,
-				message: `${look(e)}\non ${sayTick(t)}` 
+				message: `${look(e)}\non ${sayStamp(t)}` 
 			}
 		}
 	}
@@ -65,7 +65,7 @@ export async function runTests(tests) {
 		passes:   _passes,
 		tests:    tests.length,
 		duration: duration,
-		message:  `✅ ${_passes} assertions in ${tests.length} tests all passed in ${duration}ms on ${sayTick(t)}`
+		message:  `✅ ${_passes} assertions in ${tests.length} tests all passed in ${duration}ms on ${sayStamp(t)}`
 	}
 }
 
@@ -89,18 +89,18 @@ export function ageNow(delay) {
 }
 
 //say a tick count like "2024sep09" in UTC, for logs and staff
-//🎁 ergo wrap: stays here, as ergo's sayTick with the template YYYYmmmDD
+//🎁 ergo wrap: stays here, and its body becomes ergo's sayTick with the template YYYYmmmDD
 export function sayDate(t) {
 	let d = new Date(t)
 	let year = d.getUTCFullYear()
-	let month = Time.months.oneToJan[d.getUTCMonth()+1].toLowerCase()
+	let month = month_names[d.getUTCMonth()].slice(0, 3).toLowerCase()
 	let day = d.getUTCDate().toString().padStart(2, '0')
 	return `${year}${month}${day}`
 }
 
 //say a tick count like "Fri04:09p39.470s" using the local offset in the wrapper, for logs and staff
-//🎁 ergo wrap: stays here, as ergo's sayTick with the template Dddhh12:mmass.ttts, after the local offset and our answer for zero
-export function sayTick(t) {
+//🎁 ergo wrap: stays here, and its body becomes ergo's sayTick with the template Dddhh12:mmass.ttts, after the local offset and our answer for zero
+export function sayStamp(t) {
 	if (!t) return '(not yet)'//don't render 1970jan1 as a time something actually happened
 	let d = new Date(t - wrapper.local)//offset manually, then we'll use UTC methods below
 	let weekday = d.toUTCString().slice(0, 3)
@@ -136,7 +136,7 @@ class TossError extends Error {//custom error to identify it's one of ours, and 
 
 		if (watch) this.watch = watch//the object of named watch variables
 		let t = Now()
-		this.when = sayTick(t)//when this happened
+		this.when = sayStamp(t)//when this happened
 		this.tick = t//same tick as a number
 
 		if (Error.captureStackTrace) Error.captureStackTrace(this, toss)
@@ -166,7 +166,7 @@ function composeLog(...a) {
 		a.forEach(e => { s += '\n' + say(e) })
 	}
 	let arrow = s.trimEnd().includes('\n') ? ' ↓' : ' →'//point arrow down if multiple lines below
-	return sayTick(Now()) + arrow + (s.length ? (' ' + s) : '')
+	return sayStamp(Now()) + arrow + (s.length ? (' ' + s) : '')
 }
 
 const logSinks = []//more places to log, like a function that writes to a file, or a string to show on a page
@@ -489,7 +489,7 @@ test(() => {
 
 
 //given an integer seed like 12345 and a byte size, make random-looking but deterministic and repeatable data
-//🔧 ergo prepare: ergo's bytes differ past about 19 megabytes; a switched-off test pins six hashes of larger files, to make again
+//🆗 ergo ok: ergo's bytes differ past about 19 megabytes; that reaches only a switched-off test's six pinned hashes of larger files
 export function mulberryData({seed, size}) {
 	if (!isInt0(seed) || seed > 0xFFFFFFFF) toss('bounds', {seed})//the generator's state is 32 bits, so a seed is too
 	checkInt0(size)
@@ -564,18 +564,18 @@ noop(() => {
 
 //date for route: t <--> "2002feb2" zone UTC
 
-//🎁 ergo wrap: stays here, as ergo's sayTick with the template YYYYmmmD
+//🎁 ergo wrap: stays here, and its body becomes ergo's sayTick with the template YYYYmmmD
 export function tickToDay(t) {//rounds back to the start of the day t is in
 	checkInt0(t)
 	let date = new Date(t)
 	let year = date.getUTCFullYear()//all UTC
-	let month = Time.months.oneToJan[date.getUTCMonth()+1].toLowerCase()//lowercase like "jan"
+	let month = month_names[date.getUTCMonth()].slice(0, 3).toLowerCase()//lowercase like "jan"
 	let day = date.getUTCDate()//day of the month, no starting 0
 	return `${year}${month}${day}`
 }
 export function dayToTick(s) {
 	let year = textToInt(s.slice(0, 4)); if (year < 1970) toss('bounds', {s, year})//start of the Unix epoch
-	let month = Time.months.janToOne[s.slice(4, 7)]; if (!month) toss('data', {s})
+	let month = month_names.findIndex(name => name.slice(0, 3).toLowerCase() == s.slice(4, 7)) + 1; if (!month) toss('data', {s})//january is 1 here, and a name we don't find is 0
 	let day = textToInt(s.slice(7)); checkInt1(day); if (day > 31) toss('data', {s})
 	return Date.UTC(year, month-1, day)//returns a tick count
 }
@@ -659,7 +659,7 @@ noop(() => {
 	let t = Now()
 		log(`
 			${t}     - integer
-			${sayTick(t)}  - sayTick
+			${sayStamp(t)}  - sayStamp
 
 			${sayWhenPage(t)}  - sayWhenPage
 			${sayWhenFeed(t)}             - sayWhenFeed

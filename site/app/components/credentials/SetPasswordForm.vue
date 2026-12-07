@@ -14,7 +14,7 @@ Nested: uses PasswordBox with v-model:eye for synchronized show/hide between new
 */
 
 import {
-passwordStrength, passwordCycles, passwordHash,
+passwordStrength, passwordCycles, passwordHash, password_iterations_per_cycle,
 Data,
 } from 'icarus'
 
@@ -59,7 +59,7 @@ async function hash() {//returns {newHash, newCycles, currentHash?} - called int
 	if (props.cycles > 0) {
 		result.currentHash = (await passwordHash({
 			passwordText: refCurrentPassword.value,
-			cycles: props.cycles,
+			iterations: props.cycles * password_iterations_per_cycle,
 			saltData: Data({base62: Key('password, salt, public')}),
 		})).base32()
 	}
@@ -67,7 +67,7 @@ async function hash() {//returns {newHash, newCycles, currentHash?} - called int
 	//hash new password
 	result.newHash = (await passwordHash({
 		passwordText: refNewPassword.value,
-		cycles: newCycles,
+		iterations: newCycles * password_iterations_per_cycle,
 		saltData: Data({base62: Key('password, salt, public')}),
 	})).base32()
 

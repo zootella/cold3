@@ -1,8 +1,8 @@
 <script setup>
 
 import {
-hashText, Data, sayTick,
-passwordStrength, passwordCycles, passwordHash,
+hashText, Data, sayStamp,
+passwordStrength, passwordCycles, passwordHash, password_iterations_per_cycle,
 } from 'icarus'
 
 const refInput = ref('')
@@ -21,12 +21,12 @@ async function onEnter() {
 	let t = Now()
 	let b32 = (await passwordHash({
 		passwordText: refInput.value,
-		cycles,
+		iterations: cycles * password_iterations_per_cycle,
 		saltData: Data({base62: Key('password, salt, public')}),
 	})).base32()
 	let duration = Now() - t
 
-	refOutput.value = `${b32} hashed from ${commas(cycles * 100_000)} cycles in ${duration}ms on ${sayTick(t)}.`
+	refOutput.value = `${b32} hashed from ${commas(cycles * password_iterations_per_cycle)} iterations in ${duration}ms on ${sayStamp(t)}.`
 }
 
 </script>

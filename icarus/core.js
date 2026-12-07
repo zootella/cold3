@@ -1,7 +1,7 @@
 
 import {//from level0
 noop, test, ok, bad,
-Now, sayTick,
+Now, sayStamp,
 toss, log, commas,
 checkInt0, checkInt1, checkText, isText, checkString, isNumerals, textToInt,
 mulberryData,
@@ -38,7 +38,7 @@ Object.freeze(Size)
 //  \__|_|_| |_| |_|\___|
 //                       
 
-//🔧 ergo prepare: ergo leaves Time.months behind; sayDate, tickToDay, dayToTick, and checkDate read it, and need another way to name a month
+//✅ ergo use
 export const Time = {}
 Time.millisecond = 1//just for documentation in code
 Time.second = 1000//number of milliseconds in a second
@@ -48,14 +48,9 @@ Time.day = 24*Time.hour
 Time.week = 7*Time.day
 Time.year = Math.floor(365.25 * Time.day)
 Time.month = Math.floor((Time.year) / 12)
-Time.months = {janToZero: {}, janToOne: {}}
-Time.months.zeroToJan = 'Jan.Feb.Mar.Apr.May.Jun.Jul.Aug.Sep.Oct.Nov.Dec'.split('.')
-Time.months.oneToJan = ['', ...Time.months.zeroToJan]
-Time.months.zeroToJan.forEach((name, i) => {
-	Time.months.janToZero[name.toLowerCase()] = i
-	Time.months.janToOne[name.toLowerCase()] = i + 1
-})
 Object.freeze(Time)//prevents changes and additions
+//✅ ergo use
+export const month_names = Object.freeze(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'])//a short name like "Jan" is the first three letters
 export function inSeconds(t) { return t / Time.second }//cookies and some other configurations use units of seconds, not milliseconds
 
 
@@ -81,7 +76,7 @@ function _tickToText(tick) {
 
 	let depth = s > 0 ? 5 : i > 0 ? 4 : h > 0 ? 3 : d > 1 ? 2 : m > 0 ? 1 : 0//required unit depth, 0 if all we need is year
 	let text = String(y)//begin composed text with year
-	if (depth >= 1) text += Time.months.zeroToJan[m].toLowerCase()//to that, append month if nonzero or later unit nonzero
+	if (depth >= 1) text += month_names[m].slice(0, 3).toLowerCase()//to that, append month if nonzero or later unit nonzero
 	if (depth >= 2) text += d//and then day if day is nonzero or a smaller unit is nonzero
 	if (depth >= 3) text += '.' + String(h).padStart(2, '0')//and so on
 	if (depth >= 4) text += String(i).padStart(2, '0')
@@ -96,8 +91,8 @@ function _textToTick(text) {
 	let m = 0, d = 1, h = 0, i = 0, s = 0//0+ month, 1+ day, 0+ hour, 0+ minute, 0+ second and millisecond in milliseconds
 
 	if (p1.length > 4) {//first part has a month
-		let found = Time.months.janToZero[p1.slice(4, 7)]
-		if (found === undefined) toss('data', {text})//month name not found
+		let found = month_names.findIndex(name => name.slice(0, 3).toLowerCase() == p1.slice(4, 7))//which month starts with these three letters, counting from zero
+		if (found == -1) toss('data', {text})//month name not found
 		m = found
 		if (p1.length > 7) {//beyond that, first part also has a day
 			d = textToInt(p1.slice(7), 1)//checks only numerals with round trip; checks value is 1+
@@ -313,7 +308,7 @@ export function Bin(capacity) {//a Bin wraps ArrayBuffer for type and bounds che
 	return b
 }
 
-//🔧 ergo prepare: ergo's has no view or hash; passwordCycles, prefix39, and a level1 test call them, and each becomes a line that doesn't
+//🆗 ergo ok: ergo's can be empty, and has no view or hash method; nothing that stays in icarus leans on any of the three
 export function Data(p) {//a Data wraps Uint8Array for type and bounds checks and format conversion conversion
 	let _array, _text, _base16, _base32, _base62, _base64//private members
 
@@ -856,11 +851,14 @@ test(() => {
 //  \___\___/ \__,_|\___|
 //                       
 
+//✅ ergo use
+export const prefix_alphabet = 'ABCDEFHJKMNPQRTUVWXYZ'//21 letters that don't look like numbers, omitting gG~9, iI~1, lL~1, oO~0, sS~5
 //choose a letter from the given alphabet that is a result of the hash of s
 //🆗 ergo ok: ergo judges text by its own trim, which differs at two characters; both calls here pass a tag
 export async function otpPrefix(s, alphabet) {
 	checkText(s); checkText(alphabet)
-	return prefix1(await Data({text: s}).hash(), alphabet)
+	let v = (await Data({text: s}).hash()).view()//read the letter from the first four bytes of the text's hash
+	return alphabet[v.getUint32(0, false) % alphabet.length]//2^32 mod 21 = 4, so with our 21 letters 4 of them are ~0.0000005% more likely
 }
 test(async () => {
 	ok(await otpPrefix('3IXdnF46zWIYmRb9TYFuw', 'ABCD') == 'A')
@@ -1055,7 +1053,7 @@ export function passwordBits(s) {//roughly how many bits of strength a password 
 		(/[^a-zA-Z0-9]/.test(s) ? password_pool_other    : 0))//add up the pools this password draws from
 	return Math.floor(s.length * Math.log2(pool || 1))//each character could be any in the pool; total possibilities is pool^length; log2 of that gives bits, rounded down to a whole number
 }
-//🎁 ergo wrap: stays here with its four words, and counts with ergo's passwordBits
+//🎁 ergo wrap: stays here with its four words; its body already calls passwordBits, which becomes ergo's
 export function passwordStrength(s) {//simple password strength meter, saying in a word what passwordBits counts
 	let bits = passwordBits(s)
 	if (bits < 50) return 'Weak'
@@ -1091,8 +1089,9 @@ const password_salt_size = 16//PBKDF2 uses 16 bytes of salt
 const password_hash_size = 32//and produces 32 byte values (same as hash_size) because the derived key is AES-256
 const password_laps = 3//run three laps of the speed test to discount a slow warmup
 const password_duration_target = 500//take half a second on the user's computer to secure their password
-const password_iterations_per_cycle = 100_000//for convenience, we'll count interations in units of 100k each
+export const password_iterations_per_cycle = 100_000//for convenience, we'll count iterations in units of 100k each
 
+//🎁 ergo wrap: stays here; its lap times our own _pbkdf2 today, and becomes a lap of ergo's passwordHash, so _pbkdf2 can go
 export async function passwordCycles() {//suggest a number of 100k iterations for PBKDF2 on this processor, 1-500
 	let splits = []
 	for (let i = 0; i < password_laps; i++) splits.push(await lap())
@@ -1106,7 +1105,7 @@ export async function passwordCycles() {//suggest a number of 100k iterations fo
 	async function lap() {
 		let saltData = Data({random: password_salt_size})//random salt for this speed test
 		let password = Tag()//random example password cleartext
-		let messageData = await Data({text: password}).hash()
+		let messageData = await sha256(Data({text: password}))
 
 		let t = performance.now()
 		await _pbkdf2({iterations: password_iterations_per_cycle, saltData, messageData})
@@ -1114,18 +1113,18 @@ export async function passwordCycles() {//suggest a number of 100k iterations fo
 		return duration
 	}
 }
-//🎁 ergo wrap: stays here counting in cycles, and calls ergo's, which counts iterations
-export async function passwordHash({passwordText, cycles, saltData}) {
+//🆗 ergo ok: ergo judges a blank password by its own trim, which differs at two characters nobody types as a whole password
+export async function passwordHash({passwordText, iterations, saltData}) {//iterations is the whole count; callers that think in cycles multiply by password_iterations_per_cycle
 	checkString(passwordText)//not checkText, because a space at the start or end of a password is part of the password
 	if (passwordText.trim() == '') toss('type')//so refuse only a password with nothing in it, and keep it out of the error
-	checkInt1(cycles)
+	checkInt1(iterations); if (iterations > 0xffffffff) toss('bounds', {iterations})//PBKDF2 counts its iterations in 32 bits
 	if (saltData.size() != password_salt_size) toss('data')
 	//(1) Data uses normalization Form C, canonical composition so if a returning user enters the same characters with a different composition, the bytes in passwordData will still match
 	//(2) SHA256 the cleartext password bytes once so the message data we give to PBKDF2 is always the same length; both good form and necessary for the speed measurements from passwordCycles() to apply here
 	//(3) and then, run d2 through all the PBKDF2 iterations
 	let d1 = Data({text: passwordText})
 	let d2 = await d1.hash()
-	let d3 = await _pbkdf2({iterations: cycles*password_iterations_per_cycle, saltData, messageData: d2})
+	let d3 = await _pbkdf2({iterations, saltData, messageData: d2})
 	return d3//the hash as a Data, for the caller to write in whatever encoding it keeps hashes in
 }
 async function _pbkdf2({iterations, saltData, messageData}) {//helper function which does PBKDF2
@@ -1163,7 +1162,7 @@ noop(async () => {//intentionally slow so not a part of always on unit tests
 	const saltData = Data({base62: 'LjTQvbuRfidxXbw7mE0bjj'})
 	async function f(expected, cycles, passwordText) {
 		let t = Now()
-		ok(expected == (await passwordHash({passwordText, cycles, saltData})).base32())
+		ok(expected == (await passwordHash({passwordText, iterations: cycles*password_iterations_per_cycle, saltData})).base32())
 		log(`password hashing ${cycles} cycles took ${Now() - t}ms`)//we target 500, but it's faster, ~400 in node, ~333 in chrome
 	}
 	await f('EXTNMFVLHQJCEFFJHVKDXPUGBSOO4HDQXUHHKMHSB6WKX2PR2CIQ', 39, 'hi')
@@ -1287,7 +1286,7 @@ test(async () => {
 })
 
 //even more convenient with key storage, methods, type conversion, and stringification
-//🎁 ergo wrap: stays here for its key and its json, and calls ergo's encryptData and decryptData
+//🎁 ergo wrap: stays here for its key and its json; its body already calls encryptData and decryptData, which become ergo's
 export function encryptSymmetric(key62) {
 	let keyData = Data({base62: key62})//note we keep the key in this factory function enclosure, *not* the returned object
 	let o = {}
@@ -1738,45 +1737,13 @@ But there's an app for that: npm otpauth is popular and works in a web worker, b
 
 Also, about backup codes: Many TOTP implementations at the user level include setting backup codes, but they're not part of the standard, and we're going to use other credentials as multiple factors for account recovery instead
 */
-//🔧 ergo prepare: ergo's holds the standard's five numbers; our two guard numbers, which level3 and its grid test read, need a home of their own
-export const totp_constants = Object.freeze({
-
-	//about the totp standard and our typical use of it
+//✅ ergo use
+export const totp_constants = Object.freeze({//about the totp standard and our typical use of it
 	secret_size: 20,//20 bytes = 160 bits is standard and secure; longer would make the QR code denser
 	algorithm: 'SHA1',//SHA1-HMAC is what authenticator apps expect
 	code_length: 6,//6 digit codes, what users are used to
 	period: 30,//30 second refresh, also what users are used to
 	window: 1,//permit codes from the previous and next 1 time periods to work with clock synchronization and user delay
-
-	/*
-	code entry must be supplemented by a rate limiting method,
-	as an attacker who gets to the code guess box could quickly try all million possibilities
-	consider a simple guard that only allows N guesses in a time period P--how do we choose N and P?
-	lower N is more secure, but a sloppy user is inconvenienced by locking their own account
-	longer P is more secure, but makes an attack to send intentional wrong guesses to lock the user's account more impactful
-
-	so what's the equation?
-	S = B/P = ln(0.5) / ln(1 - (3 * N/1000000))
-	- 0.5 is 50% chance of guessing correctly
-	- 1000000 is total possible 6 digit codes
-	- 3 is number of targets a guess can match for previous, current, next time windows
-	the attacker is limited to N guesses every P period time, creating a guard that breaks in B lifetime
-	guard strength is S = B/P, the system breaks after this many time period durations
-	let's plug in some N guesses to calculate the resulting S strength multiplier
-	N  4 guesses: S 57761 (/365.25 for a P of 24 hours = 158 years to break)
-	N  6 guesses: S 38507 (105 years) 📌 we're going to pick this one
-	N 12 guesses: S 19253 (52 years, allowing more guesses means a shorter lifetime to break)
-
-	also solved the same equation holding break time constant at 100 years which is 36525 days
-	to be able to go between N guesses allowed in P_days time period
-	P_days = 36525 * ln(1 - (3 * N / 1000000)) / ln(0.5)
-	N = (1000000 / 3) * (1 - e^(P_days * ln(0.5) / 36525))
-	played around with those in wolfram alpha; more guesses fit in longer time periods
-
-	both OTP and TOTP have strength calculations related to the geometric distribution or birthday problem 🧮
-	*/
-	guard_wrong_guesses: 6,//only let a first factor authenticated user enter 6 wrong code guesses
-	guard_horizon: Time.day,//every 24 hours, to make an attacker spend 105 years to reach 50% chance of correct guess
 })
 
 //make sure codes and secret from the page are present and look ok with these helper functions
@@ -1806,12 +1773,12 @@ test(() => {
 })
 
 //make the qr code for the user to scan to set up their authenticator app
-//🔧 ergo prepare: ergo's requires a brand and an account; level3 passes no account for a user without a name, and needs a placeholder of its own
+//🆗 ergo ok: ergo judges the brand and account by its own trim, which differs at two characters; ours are the site's domain and a user's name
 export async function totpEnroll({brand, account, secret, label}) {//call with label: true to get the helpful "... [a5]"
-	if (!isText(brand)) brand = `example.com`//shouldn't be blank, but just in case
-	if (!isText(account)) account = `@anon`
+	checkText(brand); checkText(account)//the site and the user, as the authenticator app will list them
 
 	if (!secret) secret = Data({random: totp_constants.secret_size})//generate a new secret, or given one from step 1 or for testing
+	if (secret.size() != totp_constants.secret_size) toss('data')//and nothing of the secret in the error
 	let identifier = await totpIdentifier({secret})
 	if (label) account += ` [${identifier}]`//like "a2" to identify, but not help reveal, the secret
 
@@ -1834,12 +1801,17 @@ export async function totpEnroll({brand, account, secret, label}) {//call with l
 }
 //compute the given totp secret's hash identifier like "g3" to show the user text like "... [g3]" to make it easier to find in the authenticator app
 //✅ ergo use
-export async function totpIdentifier({secret}) { return prefix2(await Data({text: secret.base32()}).hash()) }
+export async function totpIdentifier({secret}) {//one letter and one digit like "a2", 260 unique values, 50% collision after ~19 hashes
+	let v = (await Data({text: secret.base32()}).hash()).view()//read both from the hash, so the identifier doesn't help reveal the secret
+	let letter = String.fromCharCode(97 + v.getUint32(0, false) % 26)//bytes 0-3 for letter, 2^32 mod 26 = 22, ~0.0000006% bias
+	let digits = (v.getUint32(4, false) % 10000).toString().padStart(4, '0')//bytes 4-7 for digits, 2^32 mod 10000 = 7296, ~0.0002% bias
+	return letter + digits.slice(0, 1)
+}
 
-//determine if a code is valid for a secret now, pass in a time for testing
-//🔧 ergo prepare: ergo's requires the time; both calls in level3 leave it out, and need to pass the clock
-export async function totpValidate({secret, code, now}) {//only pass in tick count now for testing
-	if (!now) now = Now()//validate based on the time right now, trusted server clock
+//determine if a code is valid for a secret at the given time
+//🆗 ergo ok: ergo's also refuses a time at the end of the year 9999 and past it; every call here passes a clock or a test's time
+export async function totpValidate({secret, code, now}) {//now is the tick to validate against, the trusted server clock outside of tests
+	checkInt0(now)
 	if (!isTotpCode(code)) return false//a code that isn't six numerals in a string is just wrong, so the loose comparison below only ever meets text
 
 	for (let i = -totp_constants.window; i <= totp_constants.window; i++) {//our window is 1, so we'll loop 3 times
@@ -1984,7 +1956,7 @@ async function _hashCashWins({header, puzzle, solution, difficulty}) {//does thi
 }
 //the server quickly validates a ticket against the same requirements it stated
 //spent is a Set the caller keeps, where we look for, and leave, the nonce of each ticket we accept
-//🆗 ergo ok: ergo's answers false for a negative solution, where ours throws; nothing here calls it
+//🆗 ergo ok: ergo's answers false for a negative number in a ticket, where ours throws, and takes an expiration of zero; nothing here calls it
 async function hashCashValidate({ticket, now, spent, pepper = hash_cash_pepper, size = hash_cash_nonce_size, difficulty = hash_cash_difficulty, quantity = hash_cash_quantity, expiration = hash_cash_expiration}) {
 	checkInt1(now); checkInt1(expiration)//the server's own clock and its own setting; without them the expiry check below would pass a ticket of any age
 	let parts = ticket.split('.')
@@ -3239,44 +3211,6 @@ test(() => {//what it refuses: everything a trip through stringification would q
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-//                  __ _      
-//  _ __  _ __ ___ / _(_)_  __
-// | '_ \| '__/ _ \ |_| \ \/ /
-// | |_) | | |  __/  _| |>  < 
-// | .__/|_|  \___|_| |_/_/\_\
-// |_|                        
-
-//✅ ergo use
-export const prefix_alphabet = 'ABCDEFHJKMNPQRTUVWXYZ'//21 letters that don't look like numbers, omitting gG~9, iI~1, lL~1, oO~0, sS~5
-//🧹 ergo remove: ergo keeps this inside otpPrefix; once otpPrefix is ergo's, only a demonstration in level1 calls ours
-export function prefix1(data, alphabet = prefix_alphabet) {//single letter from alphabet, defaults to prefix_alphabet (21 letters)
-	let v = data.view()
-	let u = v.getUint32(0, false)
-	return alphabet[u % alphabet.length]//2^32 mod 21 = 4, so 4 of 21 letters are ~0.0000005% more likely (for default alphabet)
-}
-//🧹 ergo remove: ergo keeps this inside totpIdentifier; once totpIdentifier is ergo's, only a demonstration in level1 calls ours
-export function prefix2(data) {//one letter and one digit like "a2", 260 unique values, 50% collision after ~19 hashes
-	let v = data.view()
-	let letter = String.fromCharCode(97 + v.getUint32(0, false) % 26)//bytes 0-3 for letter, 2^32 mod 26 = 22, ~0.0000006% bias
-	let digits = (v.getUint32(4, false) % 10000).toString().padStart(4, '0')//bytes 4-7 for digits, 2^32 mod 10000 = 7296, ~0.0002% bias
-	return letter + digits.slice(0, 1)
-}
 
 
 

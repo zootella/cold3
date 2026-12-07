@@ -13,7 +13,7 @@ Validation: uses validateName to check userIdentifier resolves to valid f0
 
 import {
 validateName,
-passwordHash,
+passwordHash, password_iterations_per_cycle,
 Data,
 } from 'icarus'
 
@@ -46,7 +46,7 @@ async function onSignIn() {
 	refOutput.value = 'Verifying...'
 	let hash = (await passwordHash({
 		passwordText: refPassword.value,
-		cycles: cyclesTask.cycles,
+		iterations: cyclesTask.cycles * password_iterations_per_cycle,
 		saltData: Data({base62: Key('password, salt, public')}),
 	})).base32()
 

@@ -5,7 +5,7 @@ import '@uppy/dashboard/css/style.min.css'//Uppy CSS: static imports for Dashboa
 
 import {
 uppyDynamicImport,
-passwordHash, Data,
+passwordHash, password_iterations_per_cycle, Data,
 hashFile, hashStream, saySize4,
 } from 'icarus'
 
@@ -22,7 +22,7 @@ async function onPasswordEnter() {
 	refStatus.value = 'Hashing...'
 	let hash = (await passwordHash({
 		passwordText: refPassword.value,
-		cycles: Number(Key('upload demonstration password cycles, public')),
+		iterations: Number(Key('upload demonstration password cycles, public')) * password_iterations_per_cycle,
 		saltData: Data({base62: Key('password, salt, public')}),
 	})).base32()
 	refStatus.value = 'Checking...'

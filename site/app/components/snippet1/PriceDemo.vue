@@ -4,7 +4,7 @@
 //the user doesn't have to have a wallet; this just reads from the blockchain
 
 import {
-anyIncludeAny, sayTick,
+anyIncludeAny, sayStamp,
 } from 'icarus'
 
 const wagmiStore = useWagmiStore()
@@ -26,7 +26,7 @@ async function onQuotes() {
 		let t = Now()
 		let n = await wagmiStore.getBlockNumber()
 		refBlockNumber.value = commas(n)
-		refTimePulled.value = sayTick(Now())//there's a new block every 12 seconds
+		refTimePulled.value = sayStamp(Now())//there's a new block every 12 seconds
 
 		//to get the ETH price right now, we'll read a chainlink oracle contract
 		let b = await wagmiStore.readContract({

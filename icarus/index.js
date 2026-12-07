@@ -240,7 +240,7 @@ helpful javascript functions with no module imports
 export {
 
 noop,
-Now, sayDate, sayTick,
+Now, sayDate, sayStamp,
 test, ok, runTests,
 toss,
 log, addLogSink, logTo,
@@ -275,7 +275,7 @@ demoted to become npm's @zootella/core: simple ergonomic cipherpunk primitives w
 */
 export {
 
-Time, inSeconds, Size,
+Time, month_names, inSeconds, Size,
 tickToText, textToTick,
 cut, cutLast, cutAfterLast,
 safefill, deindent,
@@ -287,7 +287,7 @@ Outline, textToOutline, dataToOutline,
 Tag, tag_length, checkTagOrBlank, isTagOrBlank, checkTag, isTag,
 randomBetweenLight, randomBetween, otpPrefix, otpGenerate,
 hash_size, hash_length, checkHash, isHash, sha256, hashText, hashObject, random32,
-passwordBits, passwordStrength, passwordCycles, passwordHash,
+passwordBits, passwordStrength, passwordCycles, passwordHash, password_iterations_per_cycle,
 encryptData, decryptData, encryptSymmetric,
 hmacSha1, hmacSha256,
 rsaEncrypt, rsaDecrypt,
@@ -306,6 +306,6 @@ sayPlural, sayHugeInteger, saySize4, sayNumber4,
 hashFile, hashStream, hash_protocol,
 
 liveBox,
-prefix_alphabet, prefix1, prefix2,
+prefix_alphabet,
 
 } from './core.js'
