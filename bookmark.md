@@ -38,8 +38,11 @@ Another Claude session works in `../ergo`. The user moves between the two.
 **Marked our own code.** One comment line above each function ergo has or will have:
 
 - `ergo use`: ergo's behaves identically, and switching should break nothing.
-- `ergo care`: ergo's differs, and the line says how in a few words.
-- `ergo build`: the function stays in icarus and gets rewritten on what ergo offers.
+- `ergo ok`: ergo's differs, and the line says how, and then why that doesn't matter to any call in cold3.
+- `ergo prepare`: ergo's replaces ours once the code above it changes, and the line says what changes.
+- `ergo wrap`: the function stays in icarus under its own name, and its body becomes a call to what ergo has.
+- `ergo remove`: ergo has it inside something else, and after the switch nothing here needs ours.
+- `ergo care`: ergo's differs, and nobody has yet looked at who calls it. None is left.
 
 A mark states a fact about today. It never says how to make the change. A function with no mark stays in icarus.
 
@@ -49,16 +52,26 @@ Every `ergo use` mark was tested, not assumed. Ours and ergo's were run side by 
 
 The scratch scripts that did this were not kept. The method is simple to repeat: import `icarus/index.js` and `../ergo/javascript/ergo.js` in one Node script, call both with the same arguments, and count a throw on both sides as agreement.
 
-## Where the marks stand, and what the orange ones are
+## Where the marks stand
 
-Counted by function, `care` slightly outnumbers `use`, at about forty each, with about a dozen `build`. The user had hoped for mostly green, so we sorted the orange into kinds and began turning them.
+Every function the switch touches is sorted, as of December 6, 2026. `manifest-for-ergo.md` and the marks in the code say the same thing function by function, and a script can check that they agree. Most are `use` or `ok`, where the switch is a change of import. An `ok` holds while the calls to that function stay as they are, so a new call to one is a reason to read its line again.
 
-- **Only the name differed.** Done. We renamed ours to ergo's: `sha256`, `symmetricMakeKey`, and `hmacSha1` with `hmacSha256` in place of one `hmacSign`. Constants went the other way. Ergo writes a JavaScript constant in snake case, by the rule in `../ergo/quad-style.md`, and the constants we share have its names: `hash_size`, `hash_length`, `prefix_alphabet`, `tag_length`, `hash_protocol`, and `totp_constants` with its members, like `secret_size` and `code_length`.
-- **Same on good input, different on bad.** Under way. One side throws where the other answers, or one checks an argument the other doesn't. Closed on December 6: the TOTP checks have their `is` twins, `totpValidate` turns away a code that isn't text, `isNumerals` takes zero as a length, and `mulberryData` checks its seed and size. Still open: `isLuhn`, `hashCashValidate` on a negative solution, `saySize4`, `randomBetween`, the time that ergo's TOTP functions require, the whitespace tag ergo's `cut` family accepts, and the minimum that `textToInt` and `intToText` still take here and ergo's don't. The last touches the most call sites.
-- **Two whitespace characters.** `isText`, `sameText`, `deindent`, `otpPrefix`, and `passwordHash` judge by JavaScript's `trim` here and by Unicode's list in ergo. They differ only at a byte order mark and U+0085. We leaned toward leaving these orange.
-- **A different shape.** `Data` and `Bin`, `Outline` and the quoted encoding, `hashStream`, `Time`'s month tables, the TOTP enrollment functions, and `passwordHash` taking cycles where ergo's takes iterations. `hashText` and the two quoted functions belong here too, since their differences come from ergo's Data being able to be empty.
+The aim is the least work in total, not the least work later. So we stopped changing icarus to match ergo where a difference couldn't matter here. What is left is three short lists.
 
-Whether to keep turning orange into green, or to stop here and return when it is time to bring ergo in, is the user's call. He said either is fine.
+**Prepare.** Work in cold3 that can be done before ergo is imported. Once one is done, its mark becomes `ok` or `use`.
+
+- `totpValidate`: both calls in level3 leave the time out, and ergo's requires it.
+- `totpEnroll`: level3 passes no account for a user who has no name. Ours fills in a placeholder, and ergo's throws, so level3 needs a placeholder of its own.
+- `totp_constants`: ours holds two guard numbers beside the standard's five. level3 and its grid test read them, and they need a home of their own.
+- `Data`: ergo's has no `view` or `hash` method. `passwordCycles`, `prefix39`, and one test in level1 call them.
+- `Time`: ergo leaves `Time.months` behind. `sayDate`, `tickToDay`, `dayToTick`, and `checkDate` read it.
+- `mulberryData`: ergo's bytes differ past about 19 megabytes, and a switched-off test in core.js pins the hashes of six files larger than that.
+
+**Wrap.** Functions that keep their names and callers, and whose bodies become a call to ergo's on the day it is imported: `passwordStrength`, `passwordHash`, `encryptSymmetric`, `sayDate`, `sayTick`, and `tickToDay`.
+
+**Remove.** `prefix1` and `prefix2`, which ergo keeps inside `otpPrefix` and `totpIdentifier`. After the switch only a demonstration in level1 calls ours.
+
+Eight functions that once carried a mark to rebuild them now carry none, because the switch asks nothing of them: `dayToTick`, the four that work out a date of birth and an age, and the three that write a time for a person on the page. Rebuilding the page times on ergo's templates is something the user may still want, as work of its own.
 
 ## Things owed
 

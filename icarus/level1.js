@@ -948,7 +948,7 @@ test(() => {
 	b('3782 8224 6310 005', '3782 822463 10005', '378282246310005')
 })
 
-//🔶 ergo care: ergo's answers false for text that isn't numerals, where ours throws
+//🆗 ergo ok: ergo's answers false for text that isn't numerals, where ours throws; its one caller passes only numerals
 function isLuhn(s) {
 	checkNumerals(s)//make sure s is one or more numerals
 	const digits = s.split('').reverse().map(d => Number(d))//turn s like "12345" into [5, 4, 3, 2, 1]
@@ -984,7 +984,6 @@ test(() => {
 
 //date for identity: "19991201" <--> v: {ok: true, ...} zone from browser
 
-//📝 ergo build, these two
 export function checkDate(raw) { let v = validateDate(raw); if (!v.ok) toss('form', {v}); return v }
 export function validateDate(raw) {
 	let adjusted = takeNumerals(raw)
@@ -1012,7 +1011,6 @@ test(() => {
 
 const zoneMax = (-12)*(-60)//the Howland Islands are UTC-12, times 60 minutes and flip sign to match JavaScript's .getTimezoneOffset
 const zoneMin =    14*(-60)//the Republic of Kiribati is UTC+14
-//📝 ergo build, these two
 export function getPageOffsetMinutes() { return (new Date()).getTimezoneOffset() }//called by page
 export function ageDate(rawDate_fromUser, offsetMinutes_fromPage) {//called by server; how old is the given date where the page is?
 	return _ageDate(//takes:

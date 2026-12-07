@@ -89,7 +89,7 @@ export function ageNow(delay) {
 }
 
 //say a tick count like "2024sep09" in UTC, for logs and staff
-//📝 ergo build
+//🎁 ergo wrap: stays here, as ergo's sayTick with the template YYYYmmmDD
 export function sayDate(t) {
 	let d = new Date(t)
 	let year = d.getUTCFullYear()
@@ -99,7 +99,7 @@ export function sayDate(t) {
 }
 
 //say a tick count like "Fri04:09p39.470s" using the local offset in the wrapper, for logs and staff
-//📝 ergo build
+//🎁 ergo wrap: stays here, as ergo's sayTick with the template Dddhh12:mmass.ttts, after the local offset and our answer for zero
 export function sayTick(t) {
 	if (!t) return '(not yet)'//don't render 1970jan1 as a time something actually happened
 	let d = new Date(t - wrapper.local)//offset manually, then we'll use UTC methods below
@@ -268,7 +268,7 @@ test(() => {
 	ok(checkString('') === '')//passes the value through, here a blank one, which is falsy and still correct
 })
 
-//🔶 ergo care: ergo trims by Unicode's whitespace list, which differs at two characters; checkText and isText, in the art below
+//🆗 ergo ok: ergo trims by Unicode's list, which differs at two characters; our own values hold neither, and a person's text ending in one is malformed; checkText and isText, in the art below
 /*************************************************************************/
 /*                                                                       */
 /*                                  (`-.                                 */
@@ -373,7 +373,7 @@ export function toBoolean(r) { return r ? true : false }
 //use like toStringOrBlank(something?.deeper?.maybe) to get the string there or blank--always returns a string!
 export function toStringOrBlank(r) { return isString(r) ? r : '' }//only turns missing into blank; what the string holds is for the caller's next check
 
-//🔶 ergo care: ergo's takes no minimum; these two
+//🆗 ergo ok: ergo's takes no minimum; no call here leans on ours, since dayToTick checks its own numbers and the hit counter is never negative; these two
 export function intToText(i, m = 0) { return _intToText(i, m, true) }//default minimum zero, or pass custom minimum like 1 or -1
 export function textToInt(s, m = 0) { return _textToInt(s, m, true) }
 function _intToText(i, m, trip) {//true to check conversion in a round trip
@@ -489,7 +489,7 @@ test(() => {
 
 
 //given an integer seed like 12345 and a byte size, make random-looking but deterministic and repeatable data
-//🔶 ergo care: ergo's wraps its seed at 32 bits as it steps, so the bytes differ past about 19 megabytes
+//🔧 ergo prepare: ergo's bytes differ past about 19 megabytes; a switched-off test pins six hashes of larger files, to make again
 export function mulberryData({seed, size}) {
 	if (!isInt0(seed) || seed > 0xFFFFFFFF) toss('bounds', {seed})//the generator's state is 32 bits, so a seed is too
 	checkInt0(size)
@@ -564,7 +564,7 @@ noop(() => {
 
 //date for route: t <--> "2002feb2" zone UTC
 
-//📝 ergo build
+//🎁 ergo wrap: stays here, as ergo's sayTick with the template YYYYmmmD
 export function tickToDay(t) {//rounds back to the start of the day t is in
 	checkInt0(t)
 	let date = new Date(t)
@@ -573,7 +573,6 @@ export function tickToDay(t) {//rounds back to the start of the day t is in
 	let day = date.getUTCDate()//day of the month, no starting 0
 	return `${year}${month}${day}`
 }
-//📝 ergo build
 export function dayToTick(s) {
 	let year = textToInt(s.slice(0, 4)); if (year < 1970) toss('bounds', {s, year})//start of the Unix epoch
 	let month = Time.months.janToOne[s.slice(4, 7)]; if (!month) toss('data', {s})
@@ -635,17 +634,14 @@ function _composeDate(t) {
 		time:    f.t.format(d)//like '2:17 PM' or '14:17'
 	}
 }
-//📝 ergo build
 export function sayTimePage(t) {
 	let p = _composeDate(t)
 	return `${p.time}`
 }
-//📝 ergo build
 export function sayWhenPage(t) {//like "2024 May 19 4:20 PM", always in that order, but localized to 12 or 24 hour from browser settings
 	let p = _composeDate(t)
 	return `${p.year} ${p.month} ${p.day} ${p.time}`
 }
-//📝 ergo build
 export function sayWhenFeed(t, n) {//takes a tick in the past, and the tick right now
 	if (!n) n = Now()
 	let age = n - t//how long ago t happened, based on the given n now
